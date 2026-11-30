@@ -360,3 +360,51 @@ test("auto-scroll: it is off when a chapter opens, and on a phone the button cle
   expect(a && a.x + a.width <= 320).toBe(true);
   expect(await noOverflow(page)).toBe(true);
 });
+
+test("church plan passages can be marked and undone from the dashboard and reader", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.addInitScript(() => {
+    const address = "reading.church.test";
+    localStorage.setItem("blinkgrid-church.staff-churches-preview.v1", JSON.stringify([{
+      id: "reading-church", name: { en: "Reading Church" }, colors: {}, defaultLanguage: "en",
+      addresses: [address], status: "active", texts: { en: { editionCode: "bolls-kjv" } }, activePlanId: "reading-plan",
+    }]));
+    localStorage.setItem("blinkgrid-church.staff-church-plans-preview.v1", JSON.stringify([{
+      id: "reading-plan", version: 1, title: { en: "Genesis plan" },
+      startDate: new Date().toISOString().slice(0, 10),
+      days: [[{ book: "genesis", chapter: 1, part: [1, 2] }, { book: "genesis", chapter: 1, part: [2, 2] }]],
+    }]));
+  });
+  const dashboard = "/en/daily?churchHost=reading.church.test";
+  await page.goto(dashboard);
+  const mark = page.getByRole("button", { name: /^Mark as read:/ });
+  const undo = page.getByRole("button", { name: /^Undo read status:/ });
+  await expect(mark).toHaveCount(2);
+  await mark.first().click();
+  await expect(undo).toHaveCount(1);
+  await expect(mark).toHaveCount(1);
+  expect(await noOverflow(page)).toBe(true);
+  await page.reload();
+  await expect(undo).toHaveCount(1);
+  await page.locator(".dl-assignment .os-row").nth(1).click();
+  await expect(page.locator("[data-verse]")).toHaveCount(3);
+  await expect(mark).toHaveCount(1);
+  await page.reload();
+  await mark.click();
+  await expect(undo).toHaveCount(1);
+  await page.getByRole("link", { name: "Back to today's reading" }).click();
+  await expect(page).toHaveURL(/churchHost=reading\.church\.test/);
+  const rows = page.locator(".dl-assignment .os-row");
+  await expect(rows.nth(0).getByText("Read", { exact: true })).toBeVisible();
+  await expect(rows.nth(1).getByText("Read", { exact: true })).toBeVisible();
+  await rows.nth(0).click();
+  await page.goBack();
+  await expect(rows.nth(0).getByText("Read", { exact: true })).toBeVisible();
+  await expect(undo).toHaveCount(2);
+  await undo.first().click();
+  await expect(mark).toHaveCount(1);
+  await expect(undo).toHaveCount(1);
+  await page.goto("/en/daily/read/genesis/1?churchHost=reading.church.test");
+  await expect(page.locator("[data-verse]")).toHaveCount(6);
+  await expect(mark.or(undo)).toHaveCount(0);
+});

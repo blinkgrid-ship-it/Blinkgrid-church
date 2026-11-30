@@ -316,6 +316,41 @@ html[data-theme="dark"] .dl-verse-tip {
   color: var(--core-muted);
   font-size: 14px;
 }
+.dl-assignment {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 12px;
+  margin-block-end: 8px;
+}
+.dl-assignment .os-row {
+  margin: 0;
+}
+.dl-assignment[data-read="true"] .os-row small {
+  color: inherit;
+  font-weight: 600;
+}
+.dl-completion {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.dl-completion .os-secondary {
+  min-height: 44px;
+}
+.dl-completion-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+@media (max-width: 480px) {
+  .dl-assignment {
+    grid-template-columns: minmax(0, 1fr);
+    margin-block-end: 12px;
+  }
+}
 .dl-share,
 .dl-change {
   width: 100%;

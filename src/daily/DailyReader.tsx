@@ -16,6 +16,9 @@ import { PauseScreen } from "./PauseScreen";
 import { AutoScrollSwitch } from "./AutoScrollSwitch";
 import { VerseActions } from "./VerseActions";
 import { readSavedVerses, type SavedVerse } from "./verseBookmarks";
+import { readChosen } from "./planStore";
+import { assignedReading, completionKey } from "./readingAssignments";
+import { ReadingCompletion } from "./ReadingCompletion";
 import "./daily.css";
 
 const VERSE_TIP_KEY = "blinkgrid-church.daily.verse-tip.v1";
@@ -54,6 +57,15 @@ export function DailyReader() {
   // ?part=1of2 reads the first half of the chapter (a day of a plan); the verses stay in order and numbered as they are.
   const partMatch = /^(\d+)of(\d+)$/.exec(params.get("part") ?? "");
   const part = partMatch && Number(partMatch[1]) >= 1 && Number(partMatch[1]) <= Number(partMatch[2]) ? { index: Number(partMatch[1]), count: Number(partMatch[2]) } : null;
+  const assignmentDay = params.get("assignment");
+  const assignment = assignedReading(readChosen(), {
+    book,
+    chapter: number,
+    part: part ? [part.index, part.count] : undefined,
+  }, assignmentDay);
+  const assignmentKey = assignment && assignmentDay ? completionKey(assignmentDay, assignment) : undefined;
+  const testHost = assignmentKey ? params.get("churchHost") : null;
+  const dashboardPath = testHost ? `/daily?${new URLSearchParams({ churchHost: testHost })}` : "/daily";
 
   useEffect(() => {
     if (!edition) return;
@@ -157,7 +169,7 @@ export function DailyReader() {
   const next = at >= 0 && at < chapters.length - 1 ? chapters[at + 1] : undefined;
 
   return (
-    <Page title={`${bookName} ${number}`} back="/daily">
+    <Page title={`${bookName} ${number}`} back={dashboardPath}>
       {dailyTextIsStandIn(language) && (
         <Notice tone="info" className="dl-note">
           <p>{t("daily:standIn")}</p>
@@ -265,9 +277,12 @@ export function DailyReader() {
                 })}
               </div>
               <p className="dl-attribution">{pick(data.attribution, language)}</p>
+              {assignmentKey && visibleVerses.length > 0 && !error && (
+                <ReadingCompletion key={assignmentKey} storageKey={assignmentKey} passage={t("daily:thisPassage")} />
+              )}
               <nav className="dl-steps" aria-label={t("daily:chapter")}>
-                {part ? (
-                  <Link className="os-primary" to="/daily">
+                {part || assignmentKey ? (
+                  <Link className="os-primary" to={dashboardPath}>
                     {t("daily:backToday")}
                   </Link>
                 ) : previous !== undefined ? (
@@ -278,7 +293,7 @@ export function DailyReader() {
                 ) : (
                   <span />
                 )}
-                {!part && next !== undefined && (
+                {!part && !assignmentKey && next !== undefined && (
                   <Link className="os-primary" to={`/daily/read/${book}/${next}`}>
                     {t("daily:nextChapter")}
                     <ChevronRight size={18} aria-hidden="true" />

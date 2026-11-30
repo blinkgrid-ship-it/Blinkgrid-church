@@ -5,9 +5,11 @@ import { Notice } from "../ui/Notice";
 import { ncBookName } from "../nc/names";
 import type { DailyBook } from "./source";
 import { readingPath, type Reading } from "./plans";
-import { getPlans, planById, planTitle } from "./activePlans";
-import { churchSettings } from "../church/settings";
-import { daysSince, readChosen, saveChosen, todayKey, type ChosenPlan } from "./planStore";
+import { getPlans, planTitle } from "./activePlans";
+import { churchSettings, isDefaultChurch } from "../church/settings";
+import { readChosen, saveChosen, todayKey, type ChosenPlan } from "./planStore";
+import { assignmentDay, assignmentPath, completionKey, currentPlanDay } from "./readingAssignments";
+import { ReadingCompletion } from "./ReadingCompletion";
 import { shareCard } from "./shareCard";
 import "./daily.css";
 
@@ -26,8 +28,7 @@ export function TodayPlan({ books }: { books: DailyBook[] }) {
   const [chosen, setChosen] = useState<ChosenPlan | null>(readChosen);
   const [saved, setSaved] = useState<"" | "saved" | "failed">("");
   // A plan with a start date is the whole church's plan: the server says which day it is today, so nobody picks or starts it themselves.
-  const scheduled = getPlans().find((p) => p.schedule);
-  const plan = scheduled ?? planById(chosen?.planId);
+  const { plan, scheduled, index, date, readings: today } = currentPlanDay(chosen);
 
   const bookName = (slug: string) => {
     const book = books.find((b) => b.slug === slug);
@@ -59,10 +60,8 @@ export function TodayPlan({ books }: { books: DailyBook[] }) {
       </section>
     );
 
-  const dayNumber = scheduled?.schedule?.today.dayNumber ?? null;
-  const index = scheduled ? (dayNumber ? dayNumber - 1 : -1) : Math.max(0, daysSince(chosen!.start));
-  const today = index >= 0 ? plan.days[index] : undefined;
-  const notStarted = !!scheduled?.schedule && scheduled.schedule.today.date < scheduled.schedule.startDate;
+  const day = assignmentDay(plan.id, date);
+  const notStarted = scheduled && scheduled.today.date < scheduled.startDate;
   return (
     <section className="dl-today" aria-labelledby="dl-today-title">
       {!scheduled && (
@@ -75,9 +74,16 @@ export function TodayPlan({ books }: { books: DailyBook[] }) {
       {today ? (
         <>
           <p className="dl-today-meta">{`${t("daily:dayOf", { day: index + 1, total: plan.days.length })} · ${planTitle(plan, t, prefs.language)}`}</p>
-          {today.map((r) => (
-            <Row key={`${r.book}-${r.chapter}-${r.part?.join("")}`} to={readingPath(r)} title={label(r)} icon={<BookOpen size={22} />} />
-          ))}
+          {today.map((reading) => {
+            const path = readingPath(reading);
+            if (isDefaultChurch) {
+              return <Row key={path} to={path} title={label(reading)} icon={<BookOpen size={22} />} />;
+            }
+            const key = completionKey(day, reading);
+            return (
+              <ReadingCompletion key={key} storageKey={key} passage={label(reading)} to={assignmentPath(day, reading)} />
+            );
+          })}
           <button
             type="button"
             className="os-primary dl-share"
@@ -116,7 +122,7 @@ export function TodayPlan({ books }: { books: DailyBook[] }) {
         </>
       ) : notStarted ? (
         <Notice tone="info">
-          <p>{t("daily:planStarts", { date: dateText(scheduled!.schedule!.startDate, prefs.language) })}</p>
+          <p>{t("daily:planStarts", { date: dateText(scheduled.startDate, prefs.language) })}</p>
         </Notice>
       ) : (
         <Notice tone="success">
