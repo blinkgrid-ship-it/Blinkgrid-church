@@ -10,7 +10,9 @@ import { churchSettings, isDefaultChurch } from "../church/settings";
 import { readChosen, saveChosen, todayKey, type ChosenPlan } from "./planStore";
 import { assignmentDay, assignmentPath, completionKey, currentPlanDay } from "./readingAssignments";
 import { ReadingCompletion } from "./ReadingCompletion";
-import { shareCard } from "./shareCard";
+import { shareCard, type CardLines } from "./shareCard";
+import { testChurchHost } from "../church/churchStore";
+import { withLanguage } from "../lang/urlLanguage";
 import "./daily.css";
 
 /** A plain date (yyyy-mm-dd) in the reader's language, the same day everywhere. */
@@ -62,6 +64,27 @@ export function TodayPlan({ books }: { books: DailyBook[] }) {
 
   const day = assignmentDay(plan.id, date);
   const notStarted = scheduled && scheduled.today.date < scheduled.startDate;
+  const card: CardLines = {
+    heading: t("daily:todayReading"),
+    readings: today?.map(label) ?? [],
+    plan: planTitle(plan, t, prefs.language),
+    day: t("daily:dayOf", { day: index + 1, total: plan.days.length }),
+    name: churchSettings.name,
+    site: churchSettings.address,
+  };
+  const previewBase = import.meta.env.VITE_DAILY_SHARE_URL;
+  const preview = previewBase ? new URL("/daily-share", previewBase) : null;
+  if (preview) {
+    const destination = new URL(withLanguage("/daily", prefs.language), window.location.origin);
+    const host = testChurchHost();
+    if (host) destination.searchParams.set("churchHost", host);
+    preview.searchParams.set("to", destination.href);
+    preview.searchParams.set("heading", card.heading);
+    preview.searchParams.set("name", card.name);
+    preview.searchParams.set("plan", card.plan);
+    preview.searchParams.set("day", card.day);
+    for (const reading of card.readings) preview.searchParams.append("reading", reading);
+  }
   return (
     <section className="dl-today" aria-labelledby="dl-today-title">
       {!scheduled && (
@@ -84,20 +107,18 @@ export function TodayPlan({ books }: { books: DailyBook[] }) {
               <ReadingCompletion key={key} storageKey={key} passage={label(reading)} to={assignmentPath(day, reading)} />
             );
           })}
-          <button
+          {preview ? (
+            <a className="os-primary dl-share" href={`https://wa.me/?text=${encodeURIComponent(preview.href)}`} target="_blank" rel="noopener noreferrer">
+              <Share2 size={18} aria-hidden="true" />
+              {t("daily:shareToday")}
+            </a>
+          ) : <button
             type="button"
             className="os-primary dl-share"
             onClick={async () => {
               try {
                 const result = await shareCard(
-                  {
-                    heading: t("daily:todayReading"),
-                    readings: today.map(label),
-                    plan: planTitle(plan, t, prefs.language),
-                    day: t("daily:dayOf", { day: index + 1, total: plan.days.length }),
-                    name: churchSettings.name,
-                    site: churchSettings.address,
-                  },
+                  card,
                   "todays-reading.png",
                 );
                 setSaved(result === "saved" ? "saved" : "");
@@ -108,7 +129,7 @@ export function TodayPlan({ books }: { books: DailyBook[] }) {
           >
             <Share2 size={18} aria-hidden="true" />
             {t("daily:shareToday")}
-          </button>
+          </button>}
           {saved === "saved" && (
             <Notice tone="success">
               <p>{t("daily:cardSaved")}</p>
