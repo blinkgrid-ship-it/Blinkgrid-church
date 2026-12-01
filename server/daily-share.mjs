@@ -2,7 +2,7 @@ import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
 import { chromium } from "playwright";
 
-const origin = new URL(process.env.DAILY_SHARE_ORIGIN).origin;
+const origin = new URL(process.env.DAILY_SHARE_ORIGIN || process.env.RENDER_EXTERNAL_URL).origin;
 const destinations = new Set((process.env.DAILY_SHARE_DESTINATIONS || "https://blinkgrid-church-test-site.onrender.com")
   .split(",").map((value) => new URL(value.trim()).origin));
 
