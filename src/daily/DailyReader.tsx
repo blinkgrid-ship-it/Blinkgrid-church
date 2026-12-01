@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { ArrowDown, Bookmark, ChevronLeft, ChevronRight, Minus, Plus, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Minus, Plus } from "lucide-react";
 import { Page, useUI } from "../Platform";
 import { countReaderToday } from "../church/churchStore";
 import { Dropdown } from "../ui/Dropdown";
@@ -15,13 +15,11 @@ import { finishPause, shouldPause, skipPause } from "./pause";
 import { PauseScreen } from "./PauseScreen";
 import { AutoScrollSwitch } from "./AutoScrollSwitch";
 import { VerseActions } from "./VerseActions";
-import { readSavedVerses, type SavedVerse } from "./verseBookmarks";
+import { readSavedVerses, savedVerseKey } from "./verseBookmarks";
 import { readChosen } from "./planStore";
 import { assignedReading, completionKey } from "./readingAssignments";
 import { ReadingCompletion } from "./ReadingCompletion";
 import "./daily.css";
-
-const VERSE_TIP_KEY = "blinkgrid-church.daily.verse-tip.v1";
 
 /**
  * One whole chapter in large, calm text with verse numbers (item 3 of the brief). The text size and the place where the reader
@@ -39,15 +37,7 @@ export function DailyReader() {
   const [error, setError] = useState("");
   const [size, setSize] = useState(readSize);
   const [pausing, setPausing] = useState(shouldPause);
-  const [selectedVerse, setSelectedVerse] = useState<SavedVerse | null>(null);
   const [savedVerses, setSavedVerses] = useState(() => readSavedVerses(language));
-  const [verseTipDismissed, setVerseTipDismissed] = useState(() => {
-    try {
-      return localStorage.getItem(VERSE_TIP_KEY) === "1";
-    } catch {
-      return false;
-    }
-  });
   const article = useRef<HTMLElement>(null);
   // A reader who opens a reading is counted once a day for the church (contract Part 8). Only the church's address is sent.
   useEffect(() => {
@@ -101,15 +91,6 @@ export function DailyReader() {
     Math.floor((chapterVerses.length * (part.index - 1)) / part.count),
     Math.floor((chapterVerses.length * part.index) / part.count),
   ) : chapterVerses;
-  const showVerseTip = !verseTipDismissed && !wanted && visibleVerses.length > 0;
-  function dismissVerseTip() {
-    setVerseTipDismissed(true);
-    try {
-      localStorage.setItem(VERSE_TIP_KEY, "1");
-    } catch {
-      // The tip stays dismissed in this reader when storage is unavailable.
-    }
-  }
   useEffect(() => {
     if (pausing || !article.current || !data || data === "missing") return;
     const target = wanted ? article.current?.querySelector<HTMLElement>(`[data-verse="${CSS.escape(wanted)}"]`) : null;
@@ -227,43 +208,15 @@ export function DailyReader() {
               dir={data.direction}
               style={{ ["--dl-size" as string]: `${size || DEFAULT_SIZE}px` }}
             >
-              {showVerseTip && (
-                <div className="dl-verse-tip" lang={language} dir="ltr">
-                  <ArrowDown size={20} aria-hidden="true" />
-                  <span>{t("daily:verseTip")}</span>
-                  <button
-                    type="button"
-                    className="dl-icon-action"
-                    aria-label={t("common:dismissMessage")}
-                    onClick={() => {
-                      article.current?.querySelector<HTMLButtonElement>(".dl-num")?.focus({ preventScroll: true });
-                      dismissVerseTip();
-                    }}
-                  >
-                    <X size={18} aria-hidden="true" />
-                  </button>
-                </div>
-              )}
               <div className="dl-verses">
-                {visibleVerses.map((v, index) => {
+                {visibleVerses.map((v) => {
                   const reference = `${bookName} ${number}:${v.verseLabel}`;
-                  const saved = savedVerses.some((entry) =>
-                    entry.language === language && entry.book === book && entry.chapter === number && entry.verse === v.verseLabel);
+                  const verse = { language, book, chapter: number, verse: v.verseLabel, reference };
+                  const key = savedVerseKey(verse);
+                  const saved = savedVerses.some((entry) => entry.language === language && savedVerseKey(entry) === key);
                   return (
-                    <p key={v.verseId} data-verse={v.verseLabel} className={`dl-verse${wanted === v.verseLabel ? " dl-verse-target" : ""}`}>
-                      <button
-                        type="button"
-                        className={showVerseTip && index === 0 ? "dl-num dl-num-hint" : "dl-num"}
-                        aria-haspopup="dialog"
-                        aria-label={t(saved ? "daily:savedVerseActions" : "daily:verseActions", { reference })}
-                        onClick={() => {
-                          if (!verseTipDismissed) dismissVerseTip();
-                          setSelectedVerse({ language, book, chapter: number, verse: v.verseLabel, reference });
-                        }}
-                      >
-                        <span>{v.verseLabel}</span>
-                        {saved && <Bookmark size={12} fill="currentColor" aria-hidden="true" />}
-                      </button>
+                    <div key={`${language}:${key}`} data-verse={v.verseLabel} className={`dl-verse${wanted === v.verseLabel ? " dl-verse-target" : ""}`}>
+                      <span className="dl-num">{reference}</span>
                       <span className="dl-words">
                         {v.text}
                         {"notes" in v && v.notes?.map((n, i) => (
@@ -272,7 +225,8 @@ export function DailyReader() {
                           </span>
                         ))}
                       </span>
-                    </p>
+                      <VerseActions verse={verse} text={v.text} saved={saved} onSaved={setSavedVerses} />
+                    </div>
                   );
                 })}
               </div>
@@ -304,9 +258,6 @@ export function DailyReader() {
           )}
           {data && data !== "missing" && <AutoScrollSwitch size={size || DEFAULT_SIZE} resetKey={`${book}/${number}/${params.get("part") ?? ""}`} />}
         </>
-      )}
-      {selectedVerse && selectedVerse.book === book && selectedVerse.chapter === number && selectedVerse.language === language && (
-        <VerseActions verse={selectedVerse} onClose={() => setSelectedVerse(null)} onSaved={setSavedVerses} />
       )}
     </Page>
   );

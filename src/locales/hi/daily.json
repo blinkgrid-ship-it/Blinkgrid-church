@@ -1,10 +1,8 @@
 {
-  "verseTip": "पद सहेजने, साझा करने या उसका लिंक कॉपी करने के लिए पद संख्या पर टैप करें।",
   "verseActions": "{{reference}} के लिए विकल्प",
-  "savedVerseActions": "{{reference}} के लिए विकल्प (सहेजा गया)",
-  "verseActionsClose": "पद के विकल्प बंद करें",
   "saveVerse": "पद सहेजें",
   "removeSavedVerse": "सहेजा हुआ पद हटाएँ",
+  "shareVerse": "पद साझा करें",
   "shareVerseLink": "पद का लिंक साझा करें",
   "copyVerseLink": "पद का लिंक कॉपी करें",
   "verseLinkCopied": "पद का लिंक कॉपी हो गया।",

@@ -1,10 +1,8 @@
 {
-  "verseTip": "Tap a verse number to save the verse, share it, or copy its link.",
   "verseActions": "Verse actions for {{reference}}",
-  "savedVerseActions": "Verse actions for {{reference}} (saved)",
-  "verseActionsClose": "Close verse actions",
   "saveVerse": "Save verse",
   "removeSavedVerse": "Remove saved verse",
+  "shareVerse": "Share verse",
   "shareVerseLink": "Share verse link",
   "copyVerseLink": "Copy verse link",
   "verseLinkCopied": "Verse link copied.",

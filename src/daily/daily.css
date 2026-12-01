@@ -72,76 +72,54 @@
 .dl-verses {
   margin: 0 0 20px;
 }
-.dl-text p.dl-verse {
+.dl-text .dl-verse {
   display: grid;
-  grid-template-columns: 1.9em 1fr;
-  column-gap: 4px;
-  align-items: baseline;
-  margin: 0;
-  padding: 0.5em 0;
+  gap: 6px;
+  padding-block: 0.65em;
   font-family: var(--os-serif);
   font-size: var(--dl-size, 22px);
   line-height: 1.6;
   border-bottom: 1px solid color-mix(in srgb, var(--core-line) 55%, transparent);
 }
-.dl-text p.dl-verse:last-child {
+.dl-text .dl-verse:last-child {
   border-bottom: 0;
 }
-.dl-text p.dl-verse-target {
+.dl-text .dl-verse-target {
   border-radius: 8px;
   background: color-mix(in srgb, var(--core-accent) 10%, transparent);
 }
+.dl-num,
+.dl-verse-actions {
+  font-family: Inter, "Noto Sans Malayalam", "Noto Sans Devanagari", system-ui, sans-serif;
+  font-size: 0.875rem;
+}
 .dl-num {
-  display: inline-flex;
-  justify-content: center;
-  align-items: center;
-  gap: 2px;
-  width: 100%;
-  min-height: 32px;
-  padding: 0;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  cursor: pointer;
   color: var(--os-accent, #895031);
-  font-family: Inter, system-ui, sans-serif;
-  font-size: max(13px, 0.62em);
-  font-weight: 700;
-  line-height: 2.3;
-  font-variant-numeric: tabular-nums;
+  font-weight: 600;
 }
-.dl-num:hover,
-.dl-num.dl-num-hint,
-.dl-icon-action:hover {
-  background: color-mix(in srgb, var(--core-accent) 12%, transparent);
-}
-.dl-verse-tip {
+.dl-verse-buttons {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-block-end: 4px;
-  padding-inline: 10px 2px;
-  border: 1px solid var(--core-line);
-  border-radius: 10px;
-  background: #fff9dc;
-  font-size: 0.9375rem;
-  line-height: 1.45;
+  flex-wrap: wrap;
+  gap: 4px;
 }
-html[data-theme="dark"] .dl-verse-tip {
-  background: color-mix(in srgb, #f3d675 12%, var(--core-surface));
+.os-app .dl-verse-buttons button {
+  min-height: 44px;
+  padding: 6px 10px;
+  gap: 6px;
+  font-size: inherit;
 }
-.dl-verse-tip > svg {
-  flex: none;
-  color: var(--core-accent);
+.dl-verse-actions .dl-verse-status {
+  margin: 0;
+  color: var(--core-muted);
+  font: inherit;
 }
-.dl-verse-tip > span {
-  flex: 1;
-  padding-block: 6px;
+.dl-verse-status:empty {
+  display: none;
 }
-.dl-num:focus-visible,
-.dl-icon-action:focus-visible {
-  outline: 2px solid var(--core-accent);
-  outline-offset: 2px;
+.dl-verse-actions input {
+  width: 100%;
+  min-width: 0;
+  font: inherit;
 }
 .dl-icon-action {
   display: inline-grid;
@@ -155,53 +133,8 @@ html[data-theme="dark"] .dl-verse-tip {
   color: inherit;
   cursor: pointer;
 }
-.dl-verse-dialog {
-  width: min(calc(100% - 32px), 24rem);
-  max-height: calc(100% - 32px);
-  padding: 0;
-  border: 1px solid var(--core-line);
-  border-radius: 16px;
-  background: var(--core-surface);
-  color: inherit;
-}
-.dl-verse-dialog::backdrop {
-  background: rgb(0 0 0 / 48%);
-}
-.dl-verse-panel {
-  display: grid;
-  gap: 8px;
-  padding: 16px;
-}
-.dl-verse-panel header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.os-app .dl-verse-panel h2 {
-  margin: 0;
-  font-size: 22px;
-}
-.dl-verse-panel > button {
-  justify-content: flex-start;
-  text-align: start;
-}
-.dl-verse-panel input {
-  width: 100%;
-  min-height: 44px;
-  padding: 8px;
-  border: 1px solid var(--core-line);
-  border-radius: 8px;
-  background: var(--core-surface);
-  color: inherit;
-  font: inherit;
-}
-.dl-verse-status {
-  margin: 0;
-  color: var(--core-muted);
-}
-.dl-verse-status:empty {
-  margin-block-start: -8px;
+.dl-icon-action:hover {
+  background: color-mix(in srgb, var(--core-accent) 12%, transparent);
 }
 .dl-saved {
   margin-block-start: 24px;
@@ -219,11 +152,6 @@ html[data-theme="dark"] .dl-verse-tip {
 .dl-saved .os-row {
   flex: 1;
   min-width: 0;
-}
-@media (max-width: 600px) {
-  .dl-verse-dialog {
-    margin-block: auto 12px;
-  }
 }
 .dl-words {
   min-width: 0;
