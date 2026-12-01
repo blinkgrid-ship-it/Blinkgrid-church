@@ -28,11 +28,11 @@ $env:VITE_CHURCH_RESOLVE='stub'; npm run build
 npx playwright test --config=playwright.church.config.ts
 ```
 
-## WhatsApp previews for reading plans
+## WhatsApp sharing for reading plans
 
-Deploy the preview as a separate Render Docker web service using `server/Dockerfile.daily-share` from the repository root. Use `/health` as the health check path. Set `DAILY_SHARE_ORIGIN` to the preview service's public HTTPS origin and set `VITE_DAILY_SHARE_URL` to that same origin on the static site, then rebuild the site. Until the preview service is configured, the share button continues to share or save the picture.
+The share button sends the reading plan PNG with the church dashboard URL as message text. The URL uses the current site and language and includes the selected church on the test site. Browsers without file sharing save the PNG and offer a WhatsApp link with the URL prefilled so the reader can attach the picture.
 
-The preview service accepts dashboard links to `https://blinkgrid-church-test-site.onrender.com` by default. Set `DAILY_SHARE_DESTINATIONS` to a comma-separated list of allowed dashboard origins when the live domain is ready. Keep the test origin in the list if existing test shares should still open. New shares use the site the reader is on, including the current language and any active test church.
+New shares use the dashboard URL directly. The preview service can still serve previously issued preview links.
 
 ## Where things are
 

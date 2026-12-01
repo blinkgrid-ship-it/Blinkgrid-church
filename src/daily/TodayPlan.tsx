@@ -72,19 +72,10 @@ export function TodayPlan({ books }: { books: DailyBook[] }) {
     name: churchSettings.name,
     site: churchSettings.address,
   };
-  const previewBase = import.meta.env.VITE_DAILY_SHARE_URL;
-  const preview = previewBase ? new URL("/daily-share", previewBase) : null;
-  if (preview) {
-    const destination = new URL(withLanguage("/daily", prefs.language), window.location.origin);
-    const host = testChurchHost();
-    if (host) destination.searchParams.set("churchHost", host);
-    preview.searchParams.set("to", destination.href);
-    preview.searchParams.set("heading", card.heading);
-    preview.searchParams.set("name", card.name);
-    preview.searchParams.set("plan", card.plan);
-    preview.searchParams.set("day", card.day);
-    for (const reading of card.readings) preview.searchParams.append("reading", reading);
-  }
+  const destination = new URL(withLanguage("/daily", prefs.language), window.location.origin);
+  const host = testChurchHost();
+  if (host) destination.searchParams.set("churchHost", host);
+  const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(destination.href)}`;
   return (
     <section className="dl-today" aria-labelledby="dl-today-title">
       {!scheduled && (
@@ -107,12 +98,7 @@ export function TodayPlan({ books }: { books: DailyBook[] }) {
               <ReadingCompletion key={key} storageKey={key} passage={label(reading)} to={assignmentPath(day, reading)} />
             );
           })}
-          {preview ? (
-            <a className="os-primary dl-share" href={`https://wa.me/?text=${encodeURIComponent(preview.href)}`} target="_blank" rel="noopener noreferrer">
-              <Share2 size={18} aria-hidden="true" />
-              {t("daily:shareToday")}
-            </a>
-          ) : <button
+          <button
             type="button"
             className="os-primary dl-share"
             onClick={async () => {
@@ -120,6 +106,7 @@ export function TodayPlan({ books }: { books: DailyBook[] }) {
                 const result = await shareCard(
                   card,
                   "todays-reading.png",
+                  destination.href,
                 );
                 setSaved(result === "saved" ? "saved" : "");
               } catch {
@@ -129,10 +116,11 @@ export function TodayPlan({ books }: { books: DailyBook[] }) {
           >
             <Share2 size={18} aria-hidden="true" />
             {t("daily:shareToday")}
-          </button>}
+          </button>
           {saved === "saved" && (
             <Notice tone="success">
               <p>{t("daily:cardSaved")}</p>
+              <p><a href={whatsappUrl} target="_blank" rel="noopener noreferrer">{t("daily:shareChurchLink")}</a></p>
             </Notice>
           )}
           {saved === "failed" && (
