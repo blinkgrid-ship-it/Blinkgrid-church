@@ -171,51 +171,46 @@ test("verse actions are visible below a plain reference on a narrow phone", asyn
   const verse = page.locator('[data-verse="1"]');
   await expect(verse.locator("span.dl-num")).toHaveText("John 1:1");
   await expect(page.locator(".dl-verse-tip")).toHaveCount(0);
-  for (const name of ["Save verse", "Share verse", "Copy verse link", "Share verse link"]) {
+  await expect(verse.getByRole("button")).toHaveCount(2);
+  for (const name of ["Save verse", "Share verse"]) {
     await expect(verse.getByRole("button", { name, exact: true })).toBeVisible();
   }
   expect(await noOverflow(page)).toBe(true);
 });
 
-test("a verse link can be shared or copied and opens in a fresh tab", async ({ page, context }) => {
+test("sharing a verse includes its text and a link that opens in a fresh tab", async ({ page, context }) => {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "share", { value: async (data: ShareData) => {
       sessionStorage.setItem("test-share-url", data.url ?? "");
       sessionStorage.setItem("test-share-text", data.text ?? "");
     } });
-    Object.defineProperty(navigator, "clipboard", { value: { writeText: async (url: string) => {
-      sessionStorage.setItem("test-copy-url", url);
-    } } });
   });
   await page.goto(`/en/daily/read/john/1${CHURCH}`);
   const actions = page.getByRole("group", { name: "Verse actions for John 1:4" });
   await actions.getByRole("button", { name: "Share verse", exact: true }).click();
   expect(await page.evaluate(() => sessionStorage.getItem("test-share-text"))).toContain("TEST verse 4");
-  await actions.getByRole("button", { name: "Share verse link" }).click();
-  expect(await page.evaluate(() => sessionStorage.getItem("test-share-text"))).toBe("");
-  await actions.getByRole("button", { name: "Copy verse link" }).click();
-  await expect(actions.getByRole("status")).toHaveText("Verse link copied.");
-  const copied = await page.evaluate(() => sessionStorage.getItem("test-copy-url"));
-  expect(copied).toBe(await page.evaluate(() => sessionStorage.getItem("test-share-url")));
-  expect(copied).toContain("/en/daily/read/john/1?verse=4&churchHost=active.church.test");
+  const url = await page.evaluate(() => sessionStorage.getItem("test-share-url"));
+  expect(url).toContain("/en/daily/read/john/1?verse=4&churchHost=active.church.test");
   const recipient = await context.newPage();
-  await recipient.goto(copied!);
+  await recipient.goto(url!);
   await expect(recipient.locator(".os-header .os-brand")).toContainText("Sample Church");
   await expect(recipient.locator(".dl-verse-target")).toHaveAttribute("data-verse", "4");
   await expect(recipient.locator(".dl-verse-target")).toBeInViewport();
 });
 
-test("a desktop reader can copy a verse link by hand when clipboard access fails", async ({ page }) => {
+test("a reader can copy a verse link by hand when sharing and clipboard access fail", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.addInitScript(() => {
-    Object.defineProperty(navigator, "share", { value: undefined });
+    Object.defineProperty(navigator, "share", { value: async () => {
+      throw new DOMException("Sharing unavailable", "NotAllowedError");
+    } });
     Object.defineProperty(navigator, "clipboard", { value: { writeText: async () => {
       throw new DOMException("Clipboard unavailable", "NotAllowedError");
     } } });
   });
   await page.goto("/en/daily/read/john/1");
   const actions = page.getByRole("group", { name: "Verse actions for John 1:4" });
-  await actions.getByRole("button", { name: "Copy verse link" }).click();
+  await actions.getByRole("button", { name: "Share verse" }).click();
   await expect(actions.getByRole("textbox", { name: "Verse link" })).toHaveValue(/\/en\/daily\/read\/john\/1\?verse=4$/);
   expect(await noOverflow(page)).toBe(true);
 });

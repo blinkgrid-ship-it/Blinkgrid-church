@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Bookmark, BookmarkCheck, Copy, Link2, Share2 } from "lucide-react";
+import { Bookmark, BookmarkCheck, Share2 } from "lucide-react";
 import { useUI } from "../Platform";
 import { shareableUrl } from "../lang/urlLanguage";
 import { setVerseSaved, versePath, type SavedVerse } from "./verseBookmarks";
@@ -28,17 +28,16 @@ export function VerseActions({ verse, text, saved, onSaved }: {
     }
   }
 
-  async function shareVerse(includeText: boolean) {
+  async function shareVerse() {
     if (typeof navigator.share !== "function") {
-      if (includeText) window.open(`https://wa.me/?text=${encodeURIComponent(`${caption}\n${url}`)}`, "_blank", "noopener,noreferrer");
-      else await copyLink();
+      window.open(`https://wa.me/?text=${encodeURIComponent(`${caption}\n${url}`)}`, "_blank", "noopener,noreferrer");
       return;
     }
     setSharing(true);
     setStatus("");
     setManualCopy(false);
     try {
-      await navigator.share({ title: verse.reference, text: includeText ? caption : undefined, url });
+      await navigator.share({ title: verse.reference, text: caption, url });
     } catch (error) {
       if (!(error instanceof Error && error.name === "AbortError")) await copyLink();
     } finally {
@@ -63,17 +62,9 @@ export function VerseActions({ verse, text, saved, onSaved }: {
           {saved ? <BookmarkCheck size={16} aria-hidden="true" /> : <Bookmark size={16} aria-hidden="true" />}
           {t(saved ? "daily:removeSavedVerse" : "daily:saveVerse")}
         </button>
-        <button type="button" className="os-secondary" disabled={sharing} onClick={() => void shareVerse(true)}>
+        <button type="button" className="os-secondary" disabled={sharing} onClick={() => void shareVerse()}>
           <Share2 size={16} aria-hidden="true" />
           {t("daily:shareVerse")}
-        </button>
-        <button type="button" className="os-secondary" onClick={() => void copyLink()}>
-          <Copy size={16} aria-hidden="true" />
-          {t("daily:copyVerseLink")}
-        </button>
-        <button type="button" className="os-secondary" disabled={sharing} onClick={() => void shareVerse(false)}>
-          <Link2 size={16} aria-hidden="true" />
-          {t("daily:shareVerseLink")}
         </button>
       </div>
       <p className="dl-verse-status" role="status">{status}</p>
