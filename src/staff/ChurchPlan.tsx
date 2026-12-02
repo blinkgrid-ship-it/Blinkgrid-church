@@ -1,3 +1,4 @@
+import { AdminSelect } from "./AdminSelect";
 import type { PlanType } from "../church/parse";
 import { useEffect, useMemo, useState } from "react";
 import { Notice } from "../ui/Notice";
@@ -169,13 +170,16 @@ export function ChurchPlan({ church, canSave, store, onChurch }: { church: Churc
           {!plan && <p className="os-field-hint">{canSave ? t("admin:churchPlanNone") : t("admin:churchPlanNoneRead")}</p>}
           <fieldset className="os-church-plan-form" disabled={!canSave || busy}>
             <legend>{t("admin:churchPlanTitleHeading")}</legend>
-            <label className="os-field">
-              {t("admin:churchPlanType")}
-              <select value={type} onChange={(e) => edit(() => setType(e.target.value === "seasonal-daily-verse" ? "seasonal-daily-verse" : "custom"))}>
-                <option value="custom">{t("admin:churchPlanCustom")}</option>
-                <option value="seasonal-daily-verse">{t("daily:seasonalPlan")}</option>
-              </select>
-            </label>
+            <AdminSelect
+              label={t("admin:churchPlanType")}
+              value={type}
+              options={[
+                { value: "custom", label: t("admin:churchPlanCustom") },
+                { value: "seasonal-daily-verse", label: t("daily:seasonalPlan") },
+              ]}
+              onChange={(value) => edit(() => setType(value === "seasonal-daily-verse" ? "seasonal-daily-verse" : "custom"))}
+              disabled={!canSave || busy}
+            />
             {seasonal && <p className="os-field-hint">{t("admin:churchPlanSeasonalHint")}</p>}
             <p className="os-field-hint">{t("admin:churchPlanTitleHint")}</p>
             {LANGUAGES.map((l) => {
