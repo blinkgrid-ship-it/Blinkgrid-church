@@ -9,6 +9,7 @@ import { Skeleton } from "../ui/Skeleton";
 import { dailyBooks, dailyChapter, type DailyBook, type DailyChapter } from "./source";
 import { pick } from "../i18n";
 import { ncBookName } from "../nc/names";
+import { passageRange, passageVerses, verseRangeLabel } from "./seasonalReading";
 import { dailyEdition, dailyTextIsStandIn } from "./config";
 import { DEFAULT_SIZE, SIZES, readSize, savePlace, saveSize } from "./resume";
 import { finishPause, shouldPause, skipPause } from "./pause";
@@ -47,6 +48,7 @@ export function DailyReader() {
   // ?part=1of2 reads the first half of the chapter (a day of a plan); the verses stay in order and numbered as they are.
   const partMatch = /^(\d+)of(\d+)$/.exec(params.get("part") ?? "");
   const part = partMatch && Number(partMatch[1]) >= 1 && Number(partMatch[1]) <= Number(partMatch[2]) ? { index: Number(partMatch[1]), count: Number(partMatch[2]) } : null;
+  const passage = passageRange(params.get("passage"));
   const assignmentDay = params.get("assignment");
   const assignment = assignedReading(readChosen(), {
     book,
@@ -54,7 +56,7 @@ export function DailyReader() {
     part: part ? [part.index, part.count] : undefined,
   }, assignmentDay);
   const assignmentKey = assignment && assignmentDay ? completionKey(assignmentDay, assignment) : undefined;
-  const testHost = assignmentKey ? params.get("churchHost") : null;
+  const testHost = assignmentKey || passage ? params.get("churchHost") : null;
   const dashboardPath = testHost ? `/daily?${new URLSearchParams({ churchHost: testHost })}` : "/daily";
 
   useEffect(() => {
@@ -85,9 +87,9 @@ export function DailyReader() {
   }, [edition, books, current, book, number]);
 
   // Land on the verse where the reader stopped, once the chapter is on the page.
-  const wanted = params.get("verse");
+  const wanted = passage ? String(passage[0]) : params.get("verse");
   const chapterVerses = data && data !== "missing" ? data.verses : [];
-  const visibleVerses = part ? chapterVerses.slice(
+  const visibleVerses = passage ? passageVerses(chapterVerses, passage) : part ? chapterVerses.slice(
     Math.floor((chapterVerses.length * (part.index - 1)) / part.count),
     Math.floor((chapterVerses.length * part.index) / part.count),
   ) : chapterVerses;
@@ -150,7 +152,7 @@ export function DailyReader() {
   const next = at >= 0 && at < chapters.length - 1 ? chapters[at + 1] : undefined;
 
   return (
-    <Page title={`${bookName} ${number}`} back={dashboardPath}>
+    <Page title={`${bookName} ${number}${passage ? `:${verseRangeLabel(passage)}` : ""}`} back={dashboardPath}>
       {dailyTextIsStandIn(language) && (
         <Notice tone="info" className="dl-note">
           <p>{t("daily:standIn")}</p>
@@ -193,7 +195,7 @@ export function DailyReader() {
               <p>{error}</p>
             </Notice>
           )}
-          {data === "missing" && (
+          {(data === "missing" || (data && passage && visibleVerses.length === 0)) && (
             <Notice tone="warning">
               <p>{t("daily:notAvailable")}</p>
             </Notice>
@@ -215,7 +217,7 @@ export function DailyReader() {
                   const key = savedVerseKey(verse);
                   const saved = savedVerses.some((entry) => entry.language === language && savedVerseKey(entry) === key);
                   return (
-                    <div key={`${language}:${key}`} data-verse={v.verseLabel} className={`dl-verse${wanted === v.verseLabel ? " dl-verse-target" : ""}`}>
+                    <div key={`${language}:${key}`} data-verse={v.verseLabel} className={`dl-verse${passage || wanted === v.verseLabel ? " dl-verse-target" : ""}`}>
                       <span className="dl-num">{reference}</span>
                       <span className="dl-words">
                         {v.text}
@@ -235,7 +237,7 @@ export function DailyReader() {
                 <ReadingCompletion key={assignmentKey} storageKey={assignmentKey} passage={t("daily:thisPassage")} />
               )}
               <nav className="dl-steps" aria-label={t("daily:chapter")}>
-                {part || assignmentKey ? (
+                {passage || part || assignmentKey ? (
                   <Link className="os-primary" to={dashboardPath}>
                     {t("daily:backToday")}
                   </Link>
@@ -247,7 +249,7 @@ export function DailyReader() {
                 ) : (
                   <span />
                 )}
-                {!part && !assignmentKey && next !== undefined && (
+                {!passage && !part && !assignmentKey && next !== undefined && (
                   <Link className="os-primary" to={`/daily/read/${book}/${next}`}>
                     {t("daily:nextChapter")}
                     <ChevronRight size={18} aria-hidden="true" />
@@ -256,7 +258,7 @@ export function DailyReader() {
               </nav>
             </article>
           )}
-          {data && data !== "missing" && <AutoScrollSwitch size={size || DEFAULT_SIZE} resetKey={`${book}/${number}/${params.get("part") ?? ""}`} />}
+          {data && data !== "missing" && <AutoScrollSwitch size={size || DEFAULT_SIZE} resetKey={`${book}/${number}/${passage ? verseRangeLabel(passage) : params.get("part") ?? ""}`} />}
         </>
       )}
     </Page>

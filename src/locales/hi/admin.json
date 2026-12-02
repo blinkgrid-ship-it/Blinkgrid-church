@@ -1,4 +1,7 @@
 {
+  "churchPlanType": "योजना का प्रकार",
+  "churchPlanCustom": "अपनी पठन योजना",
+  "churchPlanSeasonalHint": "चर्च के समय क्षेत्र में हर रात बारह बजे पद बदलता है।",
   "churchSavedBy": "संस्करण {{version}}, सहेजने वाला: {{who}}।",
   "churchReadersStandIn": "सर्वर तैयार होने तक ये संख्याएँ केवल इसी ब्राउज़र में गिनी जाती हैं।",
   "churchTextHeading": "बाइबिल पाठ",

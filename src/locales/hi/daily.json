@@ -1,4 +1,8 @@
 {
+  "seasonalPlan": "पर्वों के अनुसार दैनिक पद",
+  "todayVerse": "आज का पद",
+  "readSeasonalVerse": "पद पढ़ें",
+  "shareSeasonalVerse": "पद साझा करें",
   "verseActions": "{{reference}} के लिए विकल्प",
   "saveVerse": "पद सहेजें",
   "removeSavedVerse": "सहेजा हुआ पद हटाएँ",
@@ -46,6 +50,7 @@
   "shareToday": "आज का पाठ साझा करें",
   "cardSaved": "तस्वीर सहेज ली गई है। आप इसे अपने व्हाट्सएप संदेश में जोड़ सकते हैं।",
   "shareChurchLink": "चर्च का लिंक व्हाट्सएप में खोलें",
+  "shareCaptionCopied": "चर्च का लिंक कॉपी हो गया। तस्वीर का कैप्शन खाली हो, तो उसमें लिंक पेस्ट करें।",
   "cardFailed": "तस्वीर नहीं बन सकी। कृपया फिर से कोशिश करें।",
   "backToday": "आज के पाठ पर वापस जाएँ",
   "partNote": "इस अध्याय का भाग {{part}} / {{count}}",

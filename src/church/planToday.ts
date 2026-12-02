@@ -1,6 +1,5 @@
 // Which day of a plan it is today, in the church's own time zone: the same rule the server uses (originalscript-backend, churchRules.planToday).
-// The real site never calls this: the server sends the answer. It is here for the test site's stand-in lookup, so a plan with a start date can be
-// tried without a server, and for the tests that keep the two in step.
+// The test site calculates scheduled days here. Seasonal plans use localDate on the dashboard.
 
 /** Today's date (yyyy-mm-dd) as it is on the clock of `timeZone`. An unknown zone counts as UTC. */
 export function localDate(now: Date, timeZone: string): string {

@@ -190,9 +190,9 @@ export function createLocalChurchesStore(storage: Memory, now: () => string = ()
         id: existing?.id ?? newId(),
         churchId: church.id,
         title: cleanTitle(input.title),
-        days: input.days.map((d) => d.map((r) => ({ ...r }))),
-        startDate: input.startDate || null,
-        repeats: !!input.repeats,
+        ...(input.type === "seasonal-daily-verse"
+          ? { type: input.type, days: [], startDate: null, repeats: false }
+          : { days: input.days.map((d) => d.map((r) => ({ ...r }))), startDate: input.startDate || null, repeats: !!input.repeats }),
         version: existing ? existing.version + 1 : 1,
         updatedBy: by,
         updatedAt: at,
@@ -306,13 +306,16 @@ export function createApiChurchesStore(request: Request): ChurchesStore {
     },
     async savePlan(church, input, current) {
       // startDate null clears a date; repeats is always sent so a ticked box that is later unticked is saved.
-      const body = { title: cleanTitle(input.title), days: input.days, startDate: input.startDate || null, repeats: !!input.repeats };
-      // A plan made earlier but never assigned (the assign call failed) is written again, not duplicated.
       const existing = current ?? (await this.plan(church));
+      const body = input.type === "seasonal-daily-verse"
+        ? { type: input.type, title: cleanTitle(input.title), days: [], startDate: null, repeats: false }
+        : { ...(existing?.type === "seasonal-daily-verse" ? { type: "custom" } : {}), title: cleanTitle(input.title), days: input.days, startDate: input.startDate || null, repeats: !!input.repeats };
+      // A plan made earlier but never assigned (the assign call failed) is written again, not duplicated.
       const answer = existing
         ? await call<{ plan?: unknown }>("PUT", `/admin/plans/${encodeURIComponent(existing.id)}`, { ...body, expectedVersion: existing.version })
         : await call<{ plan?: unknown }>("POST", `/admin/churches/${encodeURIComponent(church.id)}/plans`, body);
       const record = toPlan(answer.plan);
+      if ((record.type ?? "custom") !== (input.type ?? "custom")) throw new ChurchApiError("UNAVAILABLE");
       if (church.activePlanId === record.id) return { church, plan: record };
       const patched = await call<{ church: ChurchRecord }>("PATCH", `/admin/churches/${encodeURIComponent(church.id)}`, { activePlanId: record.id, expectedVersion: church.version });
       return { church: await withTexts(church.id, patched.church), plan: record };
@@ -334,6 +337,7 @@ export function toPlan(raw: unknown): PlanRecord {
     id: p.id,
     churchId: typeof p.churchId === "string" ? p.churchId : "",
     title: p.title && typeof p.title === "object" ? p.title : {},
+    ...(p.type === "seasonal-daily-verse" ? { type: p.type } : {}),
     days: p.days.map((d) => (Array.isArray(d) ? d.filter(reading) : [])),
     startDate: typeof p.startDate === "string" && isRealDate(p.startDate) ? p.startDate : null,
     repeats: p.repeats === true,

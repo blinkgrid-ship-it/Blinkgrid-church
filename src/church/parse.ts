@@ -10,7 +10,8 @@ export type ChurchReading = { book: string; chapter: number; part?: [number, num
  * `dayNumber` counts from 1; null means no reading today (the plan has not begun, or it ended and does not repeat).
  */
 export type PlanSchedule = { startDate: string; repeats: boolean; today: { date: string; dayNumber: number | null } };
-export type ChurchPlan = { id: string; title: Record<string, string>; days: ChurchReading[][]; schedule?: PlanSchedule };
+export type PlanType = "custom" | "seasonal-daily-verse";
+export type ChurchPlan = { id: string; title: Record<string, string>; days: ChurchReading[][]; type?: PlanType; schedule?: PlanSchedule };
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 /** The schedule part of a plan, or undefined when it is missing or wrong (the plan then works as a plan without a start date). */
@@ -41,6 +42,7 @@ export type ChurchSettings = {
   dailyText: Record<string, string>;
   /** This church's own reading plans. When present they replace the three starter plans. */
   plans?: ChurchPlan[];
+  timeZone?: string;
   /** Where the church takes gifts: its own giving page and/or its bank details. This site only SHOWS them; no payment goes through it. */
   giving?: ChurchGiving;
 };
@@ -172,12 +174,18 @@ export function parseChurchSettings(input: unknown, options: { remoteLogo?: bool
     if (giving) settings.giving = giving;
   }
 
+  if (typeof input.timeZone === "string" && input.timeZone.trim()) settings.timeZone = input.timeZone.trim();
+
   if (input.plans !== undefined) {
     const plans: ChurchPlan[] = [];
     if (Array.isArray(input.plans)) {
       input.plans.forEach((p, i) => {
         const id = isObject(p) ? text(p.id) : undefined;
         const title = isObject(p) && isObject(p.title) ? Object.fromEntries(Object.entries(p.title).filter(([k, v]) => LANGUAGES.includes(k) && text(v)).map(([k, v]) => [k, String(v).trim()])) : {};
+        if (isObject(p) && p.type === "seasonal-daily-verse" && id && /^[a-z0-9-]+$/i.test(id) && Object.keys(title).length) {
+          plans.push({ id, title, type: p.type, days: [] });
+          return;
+        }
         const days = isObject(p) && Array.isArray(p.days) ? (p.days as unknown[]) : [];
         const okDays: ChurchReading[][] = [];
         let bad = false;

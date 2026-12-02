@@ -461,3 +461,10 @@
     display: none;
   }
 }
+
+.dl-seasonal-quote {
+  margin: 0 0 1rem;
+  font-size: 1.125rem;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}

@@ -1,4 +1,8 @@
 {
+  "seasonalPlan": "Seasonal daily verse",
+  "todayVerse": "Today’s Verse",
+  "readSeasonalVerse": "Read verse",
+  "shareSeasonalVerse": "Share verse",
   "verseActions": "Verse actions for {{reference}}",
   "saveVerse": "Save verse",
   "removeSavedVerse": "Remove saved verse",
@@ -46,6 +50,7 @@
   "shareToday": "Share today's reading",
   "cardSaved": "The picture is saved. You can attach it to your WhatsApp message.",
   "shareChurchLink": "Open WhatsApp with the church link",
+  "shareCaptionCopied": "Church link copied. If the photo caption is empty, paste the link into it.",
   "cardFailed": "The picture could not be made. Please try again.",
   "backToday": "Back to today's reading",
   "partNote": "Part {{part}} of {{count}} of this chapter",

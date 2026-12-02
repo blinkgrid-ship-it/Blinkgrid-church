@@ -3,7 +3,16 @@ import { getPlans, planById } from "./activePlans";
 import { daysSince, todayKey, type ChosenPlan } from "./planStore";
 import { readingPath, type Reading } from "./plans";
 
-export function currentPlanDay(chosen: ChosenPlan | null) {
+import { localDate } from "../church/planToday";
+import { seasonalReading } from "./seasonalReading";
+
+export function currentPlanDay(chosen: ChosenPlan | null, now = new Date()) {
+  const seasonalPlan = getPlans().find((plan) => plan.type === "seasonal-daily-verse");
+  if (seasonalPlan) {
+    const date = localDate(now, churchSettings.timeZone ?? "UTC");
+    const reading = seasonalReading(date);
+    return { plan: seasonalPlan, scheduled: undefined, index: -1, date, readings: reading ? [reading] : undefined };
+  }
   const scheduledPlan = getPlans().find((plan) => plan.schedule);
   const scheduled = scheduledPlan?.schedule;
   const plan = scheduledPlan ?? planById(chosen?.planId);

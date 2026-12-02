@@ -1,4 +1,7 @@
 {
+  "churchPlanType": "പദ്ധതിയുടെ തരം",
+  "churchPlanCustom": "സ്വന്തം വായനാപദ്ധതി",
+  "churchPlanSeasonalHint": "സഭയുടെ സമയമേഖലയിൽ അർധരാത്രിയാകുമ്പോൾ വചനം മാറും.",
   "churchSavedBy": "പതിപ്പ് {{version}}, സേവ് ചെയ്തത്: {{who}}.",
   "churchReadersStandIn": "സെർവർ തയ്യാറാകുന്നതുവരെ ഈ സംഖ്യകൾ ഈ ബ്രൗസറിൽ മാത്രമാണ് എണ്ണുന്നത്.",
   "churchTextHeading": "ബൈബിൾ പാഠം",

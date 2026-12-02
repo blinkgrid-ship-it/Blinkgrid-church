@@ -1,4 +1,7 @@
 {
+  "churchPlanType": "Plan type",
+  "churchPlanCustom": "Custom reading plan",
+  "churchPlanSeasonalHint": "The verse changes each day at midnight in the church’s time zone.",
   "churchSavedBy": "Version {{version}}, saved by {{who}}.",
   "churchReadersStandIn": "These numbers are counted in this browser only, until the server is ready.",
   "churchTextHeading": "Bible text",

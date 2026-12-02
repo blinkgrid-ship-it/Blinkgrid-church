@@ -49,7 +49,7 @@ const STUBS: Record<string, StubAnswer> = {
 const NOT_FOUND: StubAnswer = { status: 404, body: { error: { code: "CHURCH_NOT_FOUND", message: "No church for this address" } } };
 
 type SavedChurch = { id: string; timeZone?: string; name: Record<string, string>; colors: Record<string, string>; defaultLanguage: string; addresses: string[]; status: string; giving?: unknown; texts: Record<string, { editionCode: string }>; activePlanId: string | null };
-type SavedPlan = { id: string; version: number; title: Record<string, string>; days: unknown[]; startDate?: string | null; repeats?: boolean };
+type SavedPlan = { type?: string; id: string; version: number; title: Record<string, string>; days: unknown[]; startDate?: string | null; repeats?: boolean };
 
 /** A church made on the test staff screen (kept in this browser), answered the way the server would: only when it is active and has a plan. */
 export function savedChurchAnswer(host: string, read: (key: string) => string | null, now: Date = new Date()): StubAnswer | null {
@@ -80,6 +80,7 @@ export function savedChurchAnswer(host: string, read: (key: string) => string | 
             version: plan.version,
             title: plan.title,
             days: plan.days,
+            ...(plan.type ? { type: plan.type } : {}),
             startDate: plan.startDate || null,
             repeats: !!plan.repeats,
             ...(plan.startDate ? { today: planToday({ startDate: plan.startDate, repeats: !!plan.repeats, length: plan.days.length }, c.timeZone || "UTC", now) } : {}),
