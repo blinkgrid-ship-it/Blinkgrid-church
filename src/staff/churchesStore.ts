@@ -57,6 +57,7 @@ export type TextChoice = { editionCode: string; attribution: Partial<Record<Lang
  */
 export const STAND_IN_EDITIONS: DailyEdition[] = [
   { editionCode: "bolls-kjv", language: "en", name: "King James Version", source: "bolls", permissionStatus: "public-domain" },
+  { editionCode: "kjv", language: "en", name: "King James Version", source: "originalscript", permissionStatus: "public-domain" },
   { editionCode: "bolls-mov", language: "ml", name: "Malayalam Old Version", source: "bolls", permissionStatus: "unknown" },
   { editionCode: "bolls-hiov", language: "hi", name: "Hindi Old Version", source: "bolls", permissionStatus: "unknown" },
   { editionCode: "sample-church-en", language: "en", name: "SAMPLE English text (test only)", source: "originalscript", permissionStatus: "public-domain" },

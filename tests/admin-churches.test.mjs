@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { checkInput, cleanInput, normalizeAddress, missingForSwitchOn, displayName, ChurchApiError, checkTextChoice, attributionFor, effectiveStatus, statusAllows } from "../src/staff/churchEdits.ts";
+import { checkInput, cleanInput, normalizeAddress, missingForSwitchOn, displayName, ChurchApiError, checkTextChoice, attributionFor, effectiveStatus, statusAllows, editionsForLanguage } from "../src/staff/churchEdits.ts";
 import { createLocalChurchesStore, createApiChurchesStore, toChurchError, STAND_IN_EDITIONS } from "../src/staff/churchesStore.ts";
 
 // The church screens' rules and both stores (contract file Parts 1, 2, 6). The stand-in must refuse what the server will refuse.
@@ -183,6 +183,20 @@ test("the line is sent in the text's language; a known line is sent in all three
 });
 
 const kjv = { editionCode: "bolls-kjv", attribution: { en: "King James Version (public domain)." } };
+
+test("the English selector offers hosted KJV and approved hosted editions once", () => {
+  const english = { language: "en", name: "Bible", source: "originalscript", permissionStatus: "public-domain" };
+  const editions = [
+    { ...english, editionCode: "bolls-kjv", source: "bolls" },
+    { ...english, editionCode: "kjv" },
+    { ...english, editionCode: "new-english", permissionStatus: "permission-granted" },
+    { ...english, editionCode: "expired", permissionStatus: "permission-granted", permissionExpires: "2026-11-30" },
+    { ...english, editionCode: "pending", permissionStatus: "permission-pending" },
+    { ...english, editionCode: "bolls-mov", language: "ml", source: "bolls" },
+  ];
+  assert.deepEqual(editionsForLanguage(editions, "en", "2026-12-03").map((e) => e.editionCode), ["kjv", "new-english"]);
+  assert.deepEqual(editionsForLanguage(editions, "ml", "2026-12-03").map((e) => e.editionCode), ["bolls-mov"]);
+});
 
 test("stand-in: the offered texts carry their real status (the Malayalam and Hindi old versions are not confirmed)", async () => {
   const list = await store().editions();

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Notice } from "../ui/Notice";
 import { useUI } from "../Platform";
-import { UNIVERSAL } from "../daily/universal";
+import { HOSTED_KJV, KJV_ATTRIBUTION, LEGACY_KJV, UNIVERSAL } from "../daily/universal";
 import { AdminSelect } from "./AdminSelect";
 import { toChurchError, type ChurchesStore } from "./churchesStore.ts";
 import {
@@ -9,6 +9,7 @@ import {
   LANGUAGES,
   attributionFor,
   checkTextChoice,
+  editionsForLanguage,
   effectiveStatus,
   statusAllows,
   type ChurchApiError,
@@ -40,7 +41,9 @@ export function permissionLabel(t: T, e: Pick<DailyEdition, "permissionStatus" |
 }
 
 /** The line shown under the chapter that a text brings with it, when we know it (the three built-in texts). */
-const knownLine = (code: string, language: Language) => UNIVERSAL[code]?.attribution?.[language] ?? "";
+const knownAttribution = (code: string): Partial<Record<Language, string>> | undefined =>
+  code === HOSTED_KJV ? KJV_ATTRIBUTION : UNIVERSAL[code]?.attribution;
+const knownLine = (code: string, language: Language) => knownAttribution(code)?.[language] ?? "";
 
 type Row = { code: string; line: string };
 type Answer = { kind: "ok" | "error"; text: string; problems: Detail[] };
@@ -72,8 +75,8 @@ export function ChurchTexts({ church, canSave, store, onChurch }: { church: Chur
   const byCode = useMemo(() => new Map((editions ?? []).map((e) => [e.editionCode, e])), [editions]);
 
   function pick(language: Language, code: string) {
-    const saved = church.texts?.[language];
-    const line = code === saved?.editionCode ? (saved.attribution?.[language] ?? knownLine(code, language)) : knownLine(code, language);
+    const original = fromChurch(church)[language];
+    const line = code === original.code ? original.line : knownLine(code, language) || byCode.get(code)?.name || "";
     setRows({ ...rows, [language]: { code, line } });
     setAnswers({ ...answers, [language]: undefined });
   }
@@ -105,7 +108,7 @@ export function ChurchTexts({ church, canSave, store, onChurch }: { church: Chur
       setAnswers({ ...answers, [language]: { kind: "error", text: t("admin:churchErrVALIDATION_FAILED"), problems } });
       return;
     }
-    return run(language, () => store.setText(church.id, language, { editionCode: row.code, attribution: attributionFor(language, row.line, UNIVERSAL[row.code]?.attribution) }, church.version), t("admin:churchTextSaved"));
+    return run(language, () => store.setText(church.id, language, { editionCode: row.code, attribution: attributionFor(language, row.line, knownAttribution(row.code)) }, church.version), t("admin:churchTextSaved"));
   }
   const useOwn = (language: Language) => run(language, () => store.removeText(church.id, language), t("admin:churchTextRemoved"));
 
@@ -128,7 +131,7 @@ export function ChurchTexts({ church, canSave, store, onChurch }: { church: Chur
       ) : (
         LANGUAGES.map((language) => {
           const row = rows[language];
-          const offered = editions.filter((e) => e.language === language);
+          const offered = editionsForLanguage(editions, language, today());
           const chosen = byCode.get(row.code);
           const saved = church.texts?.[language];
           const blocked = !!chosen && !statusAllows(effectiveStatus(chosen, today()));
@@ -139,7 +142,9 @@ export function ChurchTexts({ church, canSave, store, onChurch }: { church: Chur
             ...offered.map((e) => ({ value: e.editionCode, label: t("admin:churchTextOption", { name: e.name, status: permissionLabel(t, e) }) })),
           ];
           // A text kept by the church that the list no longer offers is still shown, so it is not lost from sight.
-          if (row.code && !byCode.has(row.code)) options.push({ value: row.code, label: row.code });
+          if (row.code && !offered.some((edition) => edition.editionCode === row.code)) {
+            options.push({ value: row.code, label: chosen?.name ?? row.code });
+          }
           const lineProblem = problem("attribution");
           const unchanged = row.code === (saved?.editionCode ?? "") && row.line.trim() === (saved?.attribution?.[language] ?? "").trim();
           return (
@@ -203,7 +208,9 @@ function fromChurch(church: ChurchRecord): Record<Language, Row> {
   const out = {} as Record<Language, Row>;
   for (const language of LANGUAGES) {
     const saved = church.texts?.[language];
-    out[language] = saved ? { code: saved.editionCode, line: saved.attribution?.[language] ?? knownLine(saved.editionCode, language) } : { code: "", line: "" };
+    const code = saved?.editionCode === LEGACY_KJV ? HOSTED_KJV : saved?.editionCode ?? "";
+    const line = saved?.attribution?.[language];
+    out[language] = { code, line: code === HOSTED_KJV && (!line || /bolls\.life/i.test(line)) ? knownLine(code, language) : line ?? knownLine(code, language) };
   }
   return out;
 }

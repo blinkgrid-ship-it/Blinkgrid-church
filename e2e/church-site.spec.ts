@@ -18,6 +18,7 @@ test.beforeEach(async ({ page }) => {
     localStorage.setItem("blinkgrid-church.welcome.v1", "1");
     localStorage.setItem("blinkgrid-church.daily.pause-skipped.v1", "1");
   });
+  await page.route("**/rest/v1/rpc/church_daily_*", (route) => route.fulfill({ status: 503 }));
   await page.context().route("https://bolls.life/**", (route) => {
     const path = new URL(route.request().url()).pathname;
     if (/^\/get-books\//.test(path)) return route.fulfill({ json: BOOKS });

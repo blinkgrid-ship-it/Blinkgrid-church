@@ -1,19 +1,25 @@
-// The universal Bible for the Daily Bible door: three familiar texts (KJV in English, the Malayalam Old Version, the Hindi Old
-// Version) read from an open Bible service (bolls.life), not from OriginalScript's own server. Nothing here is OriginalScript's
-// own translation, and the screen says where the words come from (CLAUDE.md guardrails 5 and 9).
-//
-// LICENCE: the KJV is public domain. The status of the Malayalam and Hindi texts is NOT confirmed. Paul and Sir must give a
-// written OK for each before the Daily Bible goes live (licenceConfirmed below stays false until then).
-//
-// A church that reads another Bible sets its own edition code in src/church/church.json (dailyText); a code that is not listed
-// here is read from OriginalScript's own server instead (see source.ts).
-
 const API = "https://bolls.life";
+export const HOSTED_KJV = "kjv";
+export const LEGACY_KJV = "bolls-kjv";
+export const KJV_ATTRIBUTION = { en: "King James Version (1769). Text from eBible.org and CrossWire." };
+const CACHE_PREFIX = "blinkgrid-church.daily.universal";
+const BOOKS_CACHE_PREFIX = `${CACHE_PREFIX}.books.`;
+const NETWORK_TIMEOUT_MS = 4_000;
+
+function supabaseConnection(url?: string, key?: string) {
+  const base = url?.trim().replace(/\/+$/, "");
+  const publishableKey = key?.trim();
+  return base && publishableKey ? { url: base, key: publishableKey } : null;
+}
+
+const bibleDatabase = typeof window === "undefined" ? null
+  : supabaseConnection(import.meta.env.VITE_DAILY_BIBLE_SUPABASE_URL, import.meta.env.VITE_DAILY_BIBLE_SUPABASE_PUBLISHABLE_KEY)
+    ?? supabaseConnection(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY);
 
 export type UniversalText = { bolls: string; languageTag: string; attribution: Record<string, string>; licenceConfirmed: boolean };
 
 export const UNIVERSAL: Record<string, UniversalText> = {
-  "bolls-kjv": {
+  [LEGACY_KJV]: {
     bolls: "KJV",
     languageTag: "en",
     licenceConfirmed: true,
@@ -45,7 +51,11 @@ export const UNIVERSAL: Record<string, UniversalText> = {
   },
 };
 
-export const isUniversal = (edition: string | undefined): boolean => !!edition && edition in UNIVERSAL;
+const fallbackFor = (edition: string): UniversalText | undefined =>
+  Object.hasOwn(UNIVERSAL, edition) ? UNIVERSAL[edition] : undefined;
+
+const cacheEdition = (edition: string) => edition === HOSTED_KJV ? LEGACY_KJV : edition;
+const hostedEdition = (edition: string) => edition === LEGACY_KJV ? HOSTED_KJV : edition;
 
 // The 66 books in the order the service numbers them (1 to 66), with the slugs the rest of OriginalScript uses.
 export const CANON = [
@@ -90,8 +100,9 @@ const INDEX = "blinkgrid-church.daily.universal.index";
 function remember(key: string, value: unknown) {
   try {
     localStorage.setItem(key, JSON.stringify(value));
-    const index: string[] = JSON.parse(localStorage.getItem(INDEX) ?? "[]").filter((k: string) => k !== key);
-    index.push(key);
+    const index: string[] = JSON.parse(localStorage.getItem(INDEX) ?? "[]").filter((k: string) => k !== key && !k.startsWith(BOOKS_CACHE_PREFIX));
+    // Reading cached chapters also requires their catalog.
+    if (!key.startsWith(BOOKS_CACHE_PREFIX)) index.push(key);
     while (index.length > KEEP) localStorage.removeItem(index.shift() as string);
     localStorage.setItem(INDEX, JSON.stringify(index));
   } catch {
@@ -107,71 +118,175 @@ function recall<T>(key: string): T | null {
   }
 }
 
-async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
-  const res = await fetch(url, { signal });
+async function getJson<T>(url: string, init: RequestInit = {}): Promise<T> {
+  const res = await fetch(url, init);
   if (!res.ok) throw new Error(`The Bible service answered ${res.status}`);
   return (await res.json()) as T;
 }
 
+function networkSignal(signal?: AbortSignal): AbortSignal {
+  const timeout = AbortSignal.timeout(NETWORK_TIMEOUT_MS);
+  if (!signal) return timeout;
+  if (signal.aborted) return signal;
+  if ("any" in AbortSignal) return AbortSignal.any([signal, timeout]);
+  const controller = new AbortController();
+  const abort = (event: Event) => controller.abort((event.target as AbortSignal).reason);
+  for (const source of [signal, timeout]) {
+    source.addEventListener("abort", abort, { once: true, signal: controller.signal });
+  }
+  return controller.signal;
+}
+
+function databaseJson<T>(database: { url: string; key: string }, rpc: string, params: Record<string, string> = {}, signal?: AbortSignal): Promise<T> {
+  const url = new URL(`${database.url}/rest/v1/rpc/${rpc}`);
+  url.search = new URLSearchParams(params).toString();
+  return getJson<T>(url.toString(), {
+    headers: { apikey: database.key },
+    signal: networkSignal(signal),
+  });
+}
+
+async function readAndRemember<T>(key: string, sources: (() => Promise<T>)[], signal?: AbortSignal): Promise<T> {
+  let failure: unknown;
+  for (const read of sources) {
+    if (signal?.aborted) throw signal.reason;
+    try {
+      const result = await read();
+      if (signal?.aborted) throw signal.reason;
+      remember(key, result);
+      return result;
+    } catch (error) {
+      if (signal?.aborted) throw signal.reason;
+      failure = error;
+    }
+  }
+  const cached = recall<T>(key);
+  if (cached !== null) return cached;
+  throw failure ?? new Error("Bible text is unavailable");
+}
+
+function bookFor(slug: string, name: string, chapters: number, languageTag: string): UniversalBook {
+  return {
+    slug,
+    bookCode: slug.toUpperCase(),
+    name: { [languageTag]: name },
+    chapters: Array.from({ length: chapters }, (_, i) => i + 1),
+  };
+}
+
 const bookLists = new Map<string, Promise<UniversalBook[]>>();
-// The list is shared by every screen that asks for it, so one screen leaving must not cancel it for the others: no signal here.
+const hostedCatalogs = new Set<string>();
+// Screens share the in-flight catalog request, which can outlast any one screen.
 export function universalBooks(edition: string): Promise<UniversalBook[]> {
-  const text = UNIVERSAL[edition];
-  if (!text) return Promise.reject(new Error("Unknown Bible text"));
-  const cached = bookLists.get(edition);
+  const code = cacheEdition(edition);
+  const text = fallbackFor(code);
+  const cached = bookLists.get(code);
   if (cached) return cached;
-  const key = `blinkgrid-church.daily.universal.books.${edition}`;
-  const request = getJson<{ bookid: number; name: string; chapters: number }[]>(`${API}/get-books/${text.bolls}/`)
-    .then((rows) => {
-      const books = rows
-        .filter((r) => r.bookid >= 1 && r.bookid <= CANON.length)
-        .sort((a, b) => a.bookid - b.bookid)
-        .map<UniversalBook>((r) => ({
-          slug: CANON[r.bookid - 1],
-          bookCode: CANON[r.bookid - 1].toUpperCase(),
-          name: { [text.languageTag]: r.name },
-          chapters: Array.from({ length: r.chapters }, (_, i) => i + 1),
-        }));
-      remember(key, books);
+  const key = `${BOOKS_CACHE_PREFIX}${code}`;
+  const sources: (() => Promise<UniversalBook[]>)[] = [];
+  const refresh = code === LEGACY_KJV || !text;
+  const database = refresh ? bibleDatabase : null;
+  if (database) {
+    sources.push(async () => {
+      const rows = await databaseJson<{ slug: string; name: string; chapters: number[] }[]>(
+        database, "church_daily_books", { edition: hostedEdition(edition) },
+      );
+      const slugs = new Set(rows.map((row) => row.slug));
+      if (!rows.length || slugs.size !== rows.length || (code === LEGACY_KJV && !CANON.every((slug) => slugs.has(slug)))) {
+        throw new Error("The Bible database catalog is incomplete");
+      }
+      const books = rows.map((row) => {
+        if (typeof row.slug !== "string" || typeof row.name !== "string" || !row.name.trim() ||
+            !Array.isArray(row.chapters) || !row.chapters.length ||
+            row.chapters.some((n, i) => !Number.isInteger(n) || n < 1 || n > 200 || (i > 0 && n <= row.chapters[i - 1]))) {
+          throw new Error("The Bible database returned an invalid catalog");
+        }
+        return { slug: row.slug, bookCode: row.slug.toUpperCase(), name: { en: row.name }, chapters: row.chapters };
+      });
+      hostedCatalogs.add(code);
       return books;
-    })
-    .catch((e) => {
-      const kept = recall<UniversalBook[]>(key);
-      if (kept) return kept;
-      bookLists.delete(edition);
-      throw e;
     });
-  bookLists.set(edition, request);
+  }
+  if (text) sources.push(async () => {
+    const rows = await getJson<{ bookid: number; name: string; chapters: number }[]>(`${API}/get-books/${text.bolls}/`, {
+      signal: refresh ? networkSignal() : undefined,
+    });
+    const books = rows
+      .filter((r) => Number.isInteger(r.bookid) && r.bookid >= 1 && r.bookid <= CANON.length)
+      .sort((a, b) => a.bookid - b.bookid)
+      .map((r) => bookFor(CANON[r.bookid - 1], r.name, r.chapters, text.languageTag));
+    if (refresh && !books.length) throw new Error("Bolls sent an empty KJV catalog");
+    return books;
+  });
+  const request = readAndRemember(key, sources).then(
+    (books) => {
+      if (refresh) bookLists.delete(code);
+      return books;
+    },
+    (error) => {
+      bookLists.delete(code);
+      throw error;
+    },
+  );
+  bookLists.set(code, request);
   return request;
 }
 
+export function isStandaloneBible(edition: string): boolean {
+  const code = cacheEdition(edition);
+  return !!fallbackFor(code) || hostedCatalogs.has(code) || recall<UniversalBook[]>(`${BOOKS_CACHE_PREFIX}${code}`) !== null;
+}
+
+type CachedChapter = UniversalVerse[] | { verses: UniversalVerse[]; source: "database"; attribution?: Record<string, string> };
+
 export async function universalChapter(edition: string, slug: string, chapter: number, signal?: AbortSignal): Promise<UniversalChapter> {
-  const text = UNIVERSAL[edition];
+  const code = cacheEdition(edition);
+  const text = fallbackFor(code);
   const id = CANON.indexOf(slug as (typeof CANON)[number]) + 1;
-  if (!text || id < 1) throw new Error("Unknown book");
-  const key = `blinkgrid-church.daily.universal.${edition}.${slug}.${chapter}`;
-  const shape = (verses: UniversalVerse[]): UniversalChapter => ({
-    verses,
-    direction: "ltr",
-    attribution: text.attribution,
-    languageTag: text.languageTag,
-    studyAvailable: false,
+  const key = `${CACHE_PREFIX}.${code}.${slug}.${chapter}`;
+  const makeVerse = (verse: number, words: string): UniversalVerse => ({
+    verseId: `${slug}-${chapter}-${verse}`, verseLabel: String(verse), text: words,
   });
-  try {
-    const rows = await getJson<{ verse: number; text: string }[]>(`${API}/get-text/${text.bolls}/${id}/${chapter}/`, signal);
+  const sources: (() => Promise<CachedChapter>)[] = [];
+  const database = code === LEGACY_KJV || !text ? bibleDatabase : null;
+  if (database) {
+    sources.push(async () => {
+      const params = { edition: hostedEdition(edition), book_slug: slug, chapter_number: String(chapter) };
+      const rows = await databaseJson<{ verse: number; text: string; edition_name: string; source_url?: string }[]>(
+        database, "church_daily_chapter", params, signal,
+      );
+      if (!rows.length || rows.some((row, i) => !Number.isInteger(row.verse) || row.verse < 1 ||
+          (code === LEGACY_KJV ? row.verse !== i + 1 : i > 0 && row.verse <= rows[i - 1].verse) ||
+          typeof row.text !== "string" || !row.text.trim())) {
+        throw new Error("The Bible database did not return a valid chapter");
+      }
+      const { edition_name: name, source_url: sourceUrl } = rows[0];
+      if (code !== LEGACY_KJV && (typeof name !== "string" || !name.trim())) {
+        throw new Error("The Bible database did not identify the edition");
+      }
+      const attribution = code === LEGACY_KJV ? KJV_ATTRIBUTION : { en: sourceUrl ? `${name}. Source: ${sourceUrl}` : name };
+      return { verses: rows.map((row) => makeVerse(row.verse, row.text)), source: "database", attribution };
+    });
+  }
+  if (text && id > 0) sources.push(async () => {
+    const rows = await getJson<{ verse: number; text: string }[]>(`${API}/get-text/${text.bolls}/${id}/${chapter}/`, {
+      signal: code === LEGACY_KJV ? networkSignal(signal) : signal,
+    });
     const verses = rows
       .map((r) => {
         const { text: words, notes } = splitNotes(r.text);
-        return { verseId: `${slug}-${chapter}-${r.verse}`, verseLabel: String(r.verse), text: words, ...(notes.length ? { notes } : {}) };
+        return { ...makeVerse(r.verse, words), ...(notes.length ? { notes } : {}) };
       })
       .filter((v) => v.text);
     if (!verses.length) throw new Error("The Bible service sent an empty chapter");
-    remember(key, verses);
-    return shape(verses);
-  } catch (e) {
-    if (signal?.aborted) throw e;
-    const kept = recall<UniversalVerse[]>(key);
-    if (kept) return shape(kept);
-    throw e;
-  }
+    return verses;
+  });
+  const cached = await readAndRemember(key, sources, signal);
+  return {
+    verses: Array.isArray(cached) ? cached : cached.verses,
+    direction: "ltr",
+    attribution: Array.isArray(cached) ? text?.attribution ?? {} : cached.attribution ?? KJV_ATTRIBUTION,
+    languageTag: text?.languageTag ?? "en",
+    studyAvailable: false,
+  };
 }

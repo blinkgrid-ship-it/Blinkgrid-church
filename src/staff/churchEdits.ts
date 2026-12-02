@@ -21,6 +21,11 @@ export type DailyEdition = {
 };
 /** One church's Bible text for one language (contract Part 3). */
 export type ChurchText = { editionCode: string; permissionStatus: PermissionStatus; attribution?: Partial<Record<Language, string>> };
+
+export function editionsForLanguage(editions: DailyEdition[], language: Language, today: string): DailyEdition[] {
+  return editions.filter((edition) => edition.language === language &&
+    (language !== "en" || (edition.source !== "bolls" && statusAllows(effectiveStatus(edition, today)))));
+}
 export type ChurchRecord = {
   id: string;
   name: Partial<Record<Language, string>>;
