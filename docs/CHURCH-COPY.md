@@ -30,7 +30,7 @@ A full example is `src/church/church.sample.json`.
 | `colors.accent` | Links and buttons, light theme. Must be dark enough for white text (contrast 4.5 to 1) | OriginalScript brown |
 | `colors.accentDark` | The same for the dark theme. Must be light enough for dark text (4.5 to 1) | OriginalScript tan |
 | `defaultLanguage` | `en`, `ml` or `hi`: the language a first-time reader gets, before the phone's language. A reader's own choice always wins | the phone's language |
-| `dailyText` | The edition code each language reads in the Daily Bible | The universal Bible: `bolls-kjv` (English), `bolls-mov` (Malayalam), `bolls-hiov` (Hindi), read from bolls.life |
+| `dailyText` | The edition code each language reads in the Daily Bible | The universal Bible: `bolls-kjv` (English), `malayalam-1910` (Malayalam, bundled), and `bolls-hiov` (Hindi). English and Hindi use bolls.life |
 | `plans` | The church's own reading plans (book slug, chapter, optional `part` as `[1, 2]` for "part 1 of 2"). When present they **replace** the three starter plans | the three starter plans |
 
 ## How the file is checked
@@ -117,3 +117,9 @@ On a church's address the site shows only the church's own pages (contract Part 
 - **The Daily Bible** is on for a church site without the build switch (`dailyBibleOn()`), and stays hidden on OriginalScript's own site. "Go to academic section" and the landing page's link open originalscript.org.
 - **Tested** with a build that looks the church up from test data: `$env:VITE_CHURCH_RESOLVE='stub'; npm run build:preview`, then `npx playwright test --config=playwright.church.config.ts` (`e2e/church-site.spec.ts`), then build again without the variable.
 - Not built: choosing the features church by church (needs a `features` field from the server and a checklist on the church screen).
+
+## Malayalam 1910 source
+
+The Malayalam Daily Bible reads bundled Sathyavedapusthakam (1910) files from `public/bible/malayalam-1910`. Each request loads one book. The dashboard, reader and links all use the same edition selection. The legacy `bolls-mov` code continues to work for saved church settings.
+
+The [edition rights and source record](../public/licenses/malayalam-1910.txt) gives the pinned USFM commit. To regenerate the JSON, check out that commit and run `python scripts/import-malayalam-1910.py <checkout>/usfm`. Run `npm run check` to verify the build, the corpus and the 2027 seasonal ranges.

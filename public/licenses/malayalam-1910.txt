@@ -1,0 +1,17 @@
+Sathyavedapusthakam (1910), Malayalam Bible. Public domain.
+
+Digital Bible Society edition and rights record:
+https://arc.dbs.org/data/scripture/MALTBK/index.html
+
+The bundled plain verse text comes from the original-orthography, public-domain
+USFM transcription by The Free Bible Foundation, at:
+https://github.com/tfbf/Bible-Malayalam-Sathyavedapusthakam-1910/tree/5f0f30ea9726c419d4b5ee53aaab93ff3480a98d/usfm
+
+CrossWire distribution record for the public-domain Mal1910 transcription:
+https://www.crosswire.org/sword/modules/ModInfo.jsp?modName=Mal1910
+
+Original printed edition scan:
+https://archive.org/details/Sathyavedapusthakam_1910
+
+The import strips USFM layout markers and cross-references and collapses whitespace.
+It keeps the numbered source verses and the source orthography.

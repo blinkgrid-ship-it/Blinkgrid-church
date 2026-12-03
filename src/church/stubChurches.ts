@@ -20,7 +20,7 @@ const active = {
     defaultLanguage: "ml",
     primaryAddress: "active.church.test",
     addresses: ["active.church.test"],
-    dailyText: { en: "bolls-kjv", ml: "bolls-mov" },
+    dailyText: { en: "bolls-kjv", ml: "malayalam-1910" },
     plan: {
       id: "sample-psalms",
       version: 1,

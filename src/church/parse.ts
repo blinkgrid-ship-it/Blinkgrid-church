@@ -98,7 +98,7 @@ export function parseGiving(raw: unknown, problems: string[] = []): ChurchGiving
 export const DEFAULTS: ChurchSettings = {
   name: "Daily Bible",
   address: "theblinkgrid.com",
-  dailyText: { en: "bolls-kjv", ml: "bolls-mov" },
+  dailyText: { en: "bolls-kjv", ml: "malayalam-1910" },
 };
 
 const LANGUAGES = ["en", "ml", "hi"];
