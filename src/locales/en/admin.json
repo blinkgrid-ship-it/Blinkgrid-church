@@ -1,4 +1,7 @@
 {
+  "churchLivePreview": "Live page preview",
+  "churchPreviewDark": "Dark preview",
+  "churchPreviewDraft": "Changes appear here as you edit. Save to apply them.",
   "churchPlanType": "Plan type",
   "churchPlanCustom": "Custom reading plan",
   "churchPlanSeasonalHint": "The verse changes each day at midnight in the church’s time zone.",
