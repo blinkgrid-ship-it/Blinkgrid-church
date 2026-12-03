@@ -155,5 +155,6 @@
   "churchProblemInvalidLink": "Use a full https address, for example https://give.example.org.",
   "churchProblemTooLongShort": "Too long (120 characters at most).",
   "churchProblemEmpty": "Add a giving link or at least one bank detail, or untick the box.",
-  "churchGivingServerNote": "Until the server supports it, giving details are kept only in the test version of this screen."
+  "churchGivingServerNote": "Giving details cannot be saved on this site yet. You can create the church without them.",
+  "churchValidationUnmarked": "The church could not be saved. The server did not identify a field to correct."
 }

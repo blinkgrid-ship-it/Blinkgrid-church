@@ -155,5 +155,6 @@
   "churchProblemInvalidLink": "पूरा https पता लिखें, जैसे https://give.example.org।",
   "churchProblemTooLongShort": "बहुत लंबा (अधिकतम 120 अक्षर)।",
   "churchProblemEmpty": "दान का लिंक या कम से कम एक बैंक विवरण जोड़ें, या बॉक्स का निशान हटाएँ।",
-  "churchGivingServerNote": "जब तक सर्वर इसे समर्थन नहीं देता, दान विवरण केवल इस स्क्रीन के टेस्ट संस्करण में रखे जाते हैं।"
+  "churchGivingServerNote": "इस साइट पर दान की जानकारी अभी सहेजी नहीं जा सकती। उसके बिना चर्च बना सकते हैं।",
+  "churchValidationUnmarked": "चर्च सहेजा नहीं जा सका। सर्वर ने सुधार के लिए कोई फ़ील्ड नहीं बताई।"
 }

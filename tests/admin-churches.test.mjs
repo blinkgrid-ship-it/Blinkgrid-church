@@ -317,3 +317,19 @@ test("the test site passes a saved church's giving details on to its page", asyn
   const a = savedChurchAnswer("g.church.test", read);
   assert.equal(a.body.church.giving.link, "https://g.example.org");
 });
+
+test("the server store rejects unsupported giving settings before submitting a church", async () => {
+  let calls = 0;
+  const store = createApiChurchesStore(async () => {
+    calls++;
+    return { church: { id: "created" } };
+  });
+  await assert.rejects(store.create({ ...good(), giving: { link: "https://give.example.org" } }), (error) => {
+    assert.equal(error.code, "VALIDATION_FAILED");
+    assert.deepEqual(error.details, [{ field: "giving", problem: "unsupported" }]);
+    return true;
+  });
+  assert.equal(calls, 0);
+  assert.equal((await store.create(good())).id, "created");
+  assert.equal(calls, 1);
+});

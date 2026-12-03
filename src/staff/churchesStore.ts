@@ -267,7 +267,8 @@ export function createApiChurchesStore(request: Request): ChurchesStore {
   }
   const body = (input: ChurchInput) => {
     const c = cleanInput(input);
-    return { name: c.name, colors: c.colors, defaultLanguage: c.defaultLanguage, addresses: c.addresses, ...(c.timeZone ? { timeZone: c.timeZone } : {}), ...(c.giving ? { giving: c.giving } : {}) };
+    if (c.giving) throw new ChurchApiError("VALIDATION_FAILED", [{ field: "giving", problem: "unsupported" }]);
+    return { name: c.name, colors: c.colors, defaultLanguage: c.defaultLanguage, addresses: c.addresses, ...(c.timeZone ? { timeZone: c.timeZone } : {}) };
   };
   return {
     kind: "server",
