@@ -143,3 +143,71 @@ html[data-theme="dark"] .os-church-plan-count.is-bad, html[data-theme="dark"] .o
   flex: none;
   accent-color: var(--os-accent, currentColor);
 }
+
+.os-church-setup {
+  display: grid;
+  gap: 24px;
+  align-items: start;
+}
+.os-church-setup > .os-church-form { min-width: 0; }
+.os-church-preview { min-width: 0; }
+.os-church-preview-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+}
+.os-church-preview-controls h2 { margin: 0; font-size: 1.125rem; }
+.os-church-preview-controls .os-check { min-height: 44px; margin: 0; }
+.os-church-preview-page {
+  --preview-accent: #895031;
+  --preview-bg: #f7f4ee;
+  --preview-surface: #fffdf9;
+  --preview-ink: #302923;
+  --preview-line: #ded6cb;
+  background: var(--preview-bg);
+  color: var(--preview-ink);
+  border: 1px solid var(--preview-line);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.os-church-preview-page[data-preview-theme="dark"] {
+  --preview-accent: #e1b18b;
+  --preview-bg: #211d19;
+  --preview-surface: #29231e;
+  --preview-ink: #f4eadf;
+  --preview-line: #514438;
+}
+.os-church-preview-brand, .os-church-preview-nav {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  background: var(--preview-surface);
+}
+.os-church-preview-brand { border-bottom: 1px solid var(--preview-line); border-radius: 11px 11px 0 0; }
+.os-church-preview-page svg { flex: none; }
+.os-church-preview-brand svg, .os-church-preview-current svg { color: var(--preview-accent); }
+.os-church-preview-body { padding: 16px 12px; }
+.os-church-preview-body h3 { margin: 0 0 6px; font: 600 1.5rem/1.25 var(--os-serif); }
+.os-church-preview-body p { margin: 0; font-size: 0.875rem; }
+.os-church-preview-body .os-church-preview-address { margin-top: 8px; font-size: 0.8rem; }
+.os-church-preview-nav {
+  justify-content: space-around;
+  border-top: 1px solid var(--preview-line);
+  border-radius: 0 0 11px 11px;
+  font-size: 0.8rem;
+}
+.os-church-preview-nav span {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  text-align: center;
+  min-width: 0;
+}
+@media (min-width: 1000px) {
+  .os-church-setup { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
+  .os-church-setup > .os-church-form { grid-column: 1; grid-row: 1; }
+  .os-church-preview { grid-column: 2; grid-row: 1; position: sticky; top: 84px; }
+}

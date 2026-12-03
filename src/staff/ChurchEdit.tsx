@@ -7,6 +7,7 @@ import { AdminSelect } from "./AdminSelect";
 import { churchesStore } from "./churchesStoreSelect";
 import { toChurchError } from "./churchesStore.ts";
 import { ChurchTexts } from "./ChurchTexts";
+import { ChurchLivePreview } from "./ChurchLivePreview";
 import { ChurchPlan } from "./ChurchPlan";
 import { ChurchReaders } from "./ChurchReaders";
 import { ALLOW_TEST_HOST } from "../church/churchStore";
@@ -184,6 +185,8 @@ export function ChurchEdit({ isNew = false }: { isNew?: boolean }) {
           <p>{t("admin:churchReadOnly")}</p>
         </Notice>
       )}
+      <div className="os-church-setup">
+      <ChurchLivePreview form={form} />
       <form className="os-form os-church-form" onSubmit={save} noValidate>
         <fieldset disabled={!canSave || busy}>
           <legend>{t("admin:churchNameHeading")}</legend>
@@ -333,6 +336,7 @@ export function ChurchEdit({ isNew = false }: { isNew?: boolean }) {
           </p>
         )}
       </form>
+      </div>
 
       {church && <ChurchTexts church={church} canSave={canSave} store={store} onChurch={setChurch} />}
 
