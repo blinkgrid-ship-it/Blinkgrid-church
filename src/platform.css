@@ -2964,3 +2964,18 @@ html[data-theme="dark"] .os-footer-link.os-footer-support:hover {
 .skip-link:focus {
   top: 10px;
 }
+
+.os-church-opening {
+  min-height: 65vh;
+  padding: 24px;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 12px;
+  color: var(--core-ink);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.os-church-opening p { margin: 0; }
+.os-church-opening button { min-height: 44px; }
+.os-church-opening button[hidden] { display: none; }

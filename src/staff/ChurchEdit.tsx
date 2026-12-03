@@ -76,7 +76,9 @@ export function ChurchEdit({ isNew = false }: { isNew?: boolean }) {
   const zone = form.timeZone || DEFAULT_TIME_ZONE;
   const zoneOptions = TIME_ZONES.some((z) => z.id === zone) ? TIME_ZONES.map((z) => ({ value: z.id, label: z.label })) : [...TIME_ZONES.map((z) => ({ value: z.id, label: z.label })), { value: zone, label: zone }];
   // Only on a test site: a link that opens this church's page here, without a real address.
-  const testLink = testChurchLink(ALLOW_TEST_HOST, currentUrlLanguage(), church?.addresses[0]);
+  const previewLanguage = currentUrlLanguage();
+  const previewName = church && (church.name[previewLanguage as Language] || church.name[church.defaultLanguage] || church.name.en || Object.values(church.name)[0]);
+  const testLink = testChurchLink(ALLOW_TEST_HOST, previewLanguage, church?.addresses[0], previewName ?? undefined);
 
   useEffect(() => {
     if (isNew || !id) return;

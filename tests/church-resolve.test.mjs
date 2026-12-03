@@ -104,3 +104,15 @@ test("a real church site gives up after 4 seconds; a test site waits more than a
   assert.equal(RESOLVE_TIMEOUT_MS, 4000);
   assert.ok(TEST_RESOLVE_TIMEOUT_MS > 60000);
 });
+
+test("the test lookup retries a 503 and stops on a real 404", async () => {
+  const { resolveTestChurch } = await import("../src/church/resolve.ts");
+  const replies = [503, 404];
+  const result = await resolveTestChurch("https://test.invalid/resolve", "a.test", async () => {
+    const status = replies.shift();
+    assert.ok(status, "no additional request after the definitive response");
+    return { ok: false, status, json: async () => ({}) };
+  }, 1000, 1);
+  assert.deepEqual(result, { kind: "safe", reason: "not-found" });
+  assert.deepEqual(replies, []);
+});

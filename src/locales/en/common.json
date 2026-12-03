@@ -1,4 +1,8 @@
 {
+  "churchOpeningNamed": "Opening {{name}}’s page…",
+  "churchOpening": "Opening the church page…",
+  "churchOpeningSlow": "The church page is taking longer than expected.",
+  "churchOpeningRetry": "Try again",
   "appearance": "Appearance",
   "back": "Back",
   "boldText": "Bold text",

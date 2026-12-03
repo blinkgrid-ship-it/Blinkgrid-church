@@ -1,4 +1,8 @@
 {
+  "churchOpeningNamed": "{{name}} സഭയുടെ പേജ് തുറക്കുന്നു…",
+  "churchOpening": "സഭയുടെ പേജ് തുറക്കുന്നു…",
+  "churchOpeningSlow": "സഭയുടെ പേജ് തുറക്കാൻ പ്രതീക്ഷിച്ചതിലും കൂടുതൽ സമയമെടുക്കുന്നു.",
+  "churchOpeningRetry": "വീണ്ടും ശ്രമിക്കുക",
   "appearance": "നിറം",
   "back": "തിരികെ",
   "boldText": "കട്ടിയുള്ള അക്ഷരം",

@@ -37,7 +37,9 @@ export function chooseHost(
 }
 
 /** The link the staff screen shows for a church on a test site: this site's daily page, told which address to use. Null on a real site. */
-export function testChurchLink(allowTest: boolean, lang: string, address: string | undefined): string | null {
+export function testChurchLink(allowTest: boolean, lang: string, address: string | undefined, name?: string): string | null {
   if (!allowTest || !address) return null;
-  return `/${lang}/daily?churchHost=${encodeURIComponent(address.trim().toLowerCase())}`;
+  const query = new URLSearchParams({ churchHost: address.trim().toLowerCase() });
+  if (name?.trim()) query.set("churchName", name.trim().slice(0, 80));
+  return `/${lang}/daily?${query}`;
 }

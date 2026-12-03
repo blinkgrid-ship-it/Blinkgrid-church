@@ -1,4 +1,8 @@
 {
+  "churchOpeningNamed": "{{name}} का पेज खुल रहा है…",
+  "churchOpening": "चर्च का पेज खुल रहा है…",
+  "churchOpeningSlow": "चर्च का पेज खुलने में उम्मीद से ज़्यादा समय लग रहा है।",
+  "churchOpeningRetry": "फिर कोशिश करें",
   "appearance": "रूप",
   "back": "वापस",
   "boldText": "मोटे अक्षर",

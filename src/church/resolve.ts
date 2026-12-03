@@ -104,3 +104,26 @@ export async function resolveChurch(url: string, host: string, doFetch: FetchLik
     if (timer) clearTimeout(timer);
   }
 }
+
+
+export function isTemporaryChurchFailure(result: ChurchResult): boolean {
+  return result.kind === "safe" && ["timeout", "unreachable", "server-error"].includes(result.reason);
+}
+
+/** Give the first request time to wake Render, then retry temporary failures within the same budget. */
+export async function resolveTestChurch(
+  url: string,
+  host: string,
+  doFetch: FetchLike,
+  timeoutMs = TEST_RESOLVE_TIMEOUT_MS,
+  retryDelayMs = 2000,
+): Promise<ChurchResult> {
+  const deadline = performance.now() + timeoutMs;
+  let result: ChurchResult = { kind: "safe", reason: "timeout" };
+  while (performance.now() < deadline) {
+    result = await resolveChurch(url, host, doFetch, Math.min(60_000, deadline - performance.now()));
+    if (!isTemporaryChurchFailure(result) || performance.now() + retryDelayMs >= deadline) break;
+    await new Promise<void>((resolve) => setTimeout(resolve, retryDelayMs));
+  }
+  return result;
+}
