@@ -4,16 +4,21 @@ const sampleCountries = new Map<string, ChurchCountry>([
   ["csi.newyork.org", "US"],
   ["assembly.bretheren.org", "US"],
   ["st.james.org", "US"],
-  ["downeastbaptistchurch.org", "US"],
+  ["csichurch.chicago.org", "US"],
+  ["kjv.covington.org", "US"],
+  ["kjv.ohio.org", "US"],
+  ["kjv.pv.org", "US"],
+  ["kjv.newyork.org", "US"],
+  ["vbc.church.org", "US"],
+  ["deb.church.org", "US"],
 ]);
 
 export function sampleChurchGiving(settings: ChurchSettings): ChurchSettings {
-  const name = (settings.names?.en ?? settings.name).trim();
   const host = settings.address.replace(/^www\./, "");
-  const downEast = host === "downeastbaptistchurch.org" || /^Down East Baptist Church(?:, Wilson(?:, NC)?)?$/i.test(name);
+  const downEast = host === "deb.church.org";
   return {
     ...settings,
-    country: settings.country ?? sampleCountries.get(host) ?? (downEast ? "US" : undefined),
+    country: settings.country ?? sampleCountries.get(host),
     giving: downEast && (!settings.giving || settings.giving.sample) ? { link: "https://tithe.ly/give?c=947337" } : settings.giving,
     givingPreview: true,
   };

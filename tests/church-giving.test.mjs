@@ -78,7 +78,7 @@ test("only India shows real bank details; legacy demo data and example.org links
 });
 
 test("the Down East Baptist Church sample gets only its verified giving link", () => {
-  const church = sampleChurchGiving(parseChurchSettings({ name: "Down East Baptist Church, Wilson" }).settings);
+  const church = sampleChurchGiving(parseChurchSettings({ name: "Down East Baptist Church, Wilson", address: "deb.church.org" }).settings);
   assert.equal(church.country, "US");
   assert.equal(churchGivingView(church).link, "https://tithe.ly/give?c=947337");
   assert.deepEqual(churchGivingView(church).bankRows, []);
