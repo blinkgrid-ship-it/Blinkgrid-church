@@ -21,8 +21,7 @@
   text-decoration: none;
 }
 .os-app .give-hint,
-.os-app .give-fine,
-.os-app .give-empty {
+.os-app .give-fine {
   margin: 10px 0 0;
   color: var(--core-muted);
   font-size: 13px;
@@ -83,4 +82,9 @@
 .os-app .give-online:focus-visible {
   outline: 2px solid var(--core-focus);
   outline-offset: 2px;
+}
+
+.os-app .give-card .give-placeholder {
+  margin: 0;
+  line-height: 1.6;
 }

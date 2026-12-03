@@ -1,8 +1,8 @@
 import { useRef, useState } from "react";
 import { Check, Copy, ExternalLink } from "lucide-react";
 import { Page, useUI } from "../Platform";
-import { Notice } from "../ui/Notice";
-import { BANK_FIELDS, churchName, type BankField } from "./parse";
+import { churchGivingView } from "./givingView";
+import { churchName, type BankField } from "./parse";
 import { churchSettings } from "./settings";
 import "./giving.css";
 
@@ -57,46 +57,35 @@ function Detail({ label, value }: { label: string; value: string }) {
  */
 export function GivingPage() {
   const { t, prefs } = useUI();
-  const giving = churchSettings.giving;
+  const { link, host, bankRows, note } = churchGivingView(churchSettings);
   const church = churchName(churchSettings, prefs.language);
-  if (!giving) {
-    return (
-      <Page title={t("common:giveTitle")} description={t("common:giveIntro", { church })}>
-        <p className="give-empty">{t("common:giveNone")}</p>
-      </Page>
-    );
-  }
-  const host = giving.link ? new URL(giving.link).hostname : "";
-  const bank = giving.bank ?? {};
-  const bankRows = BANK_FIELDS.filter((key) => bank[key]);
   return (
     <Page title={t("common:giveTitle")} description={t("common:giveIntro", { church })}>
-      {giving.sample && (
-        <Notice tone="warning">
-          <p>{t("common:giveSample")}</p>
-        </Notice>
-      )}
-      {giving.link && (
+      {link ? (
         <section className="give-card" aria-labelledby="give-online-title">
           <h2 id="give-online-title">{t("common:giveOnlineTitle")}</h2>
-          <a className="os-primary give-online" href={giving.link} target="_blank" rel="noopener noreferrer">
+          <a className="os-primary give-online" href={link} target="_blank" rel="noopener noreferrer">
             <ExternalLink size={18} aria-hidden="true" />
             {t("common:giveOnline")}
           </a>
           <p className="give-hint">{t("common:giveOnlineHint", { host })}</p>
+        </section>
+      ) : (
+        <section className="give-card">
+          <p className="give-placeholder">{t("common:giveLinkPlaceholder")}</p>
         </section>
       )}
       {!!bankRows.length && (
         <section className="give-card" aria-labelledby="give-bank-title">
           <h2 id="give-bank-title">{t("common:giveBankTitle")}</h2>
           <dl className="give-list">
-            {bankRows.map((key) => (
-              <Detail key={key} label={t(LABEL[key])} value={bank[key] as string} />
+            {bankRows.map(({ key, value }) => (
+              <Detail key={key} label={t(LABEL[key])} value={value} />
             ))}
           </dl>
         </section>
       )}
-      {giving.note && <p className="give-note">{giving.note}</p>}
+      {note && <p className="give-note">{note}</p>}
       <p className="give-fine">{t("common:giveNoPayments")}</p>
     </Page>
   );

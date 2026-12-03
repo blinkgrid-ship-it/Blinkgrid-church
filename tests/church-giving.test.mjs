@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { parseChurchSettings, parseGiving } from "../src/church/parse.ts";
 import { churchFromAnswer } from "../src/church/resolve.ts";
-import { demoGiving } from "../src/church/demoGiving.ts";
+import { churchGivingView, sampleChurchGiving } from "../src/church/givingView.ts";
 
 // The Giving page only SHOWS what the church gave. Nothing is trusted: a link must be https, text is short, junk is dropped and named.
 
@@ -49,9 +49,39 @@ test("the server's answer may carry giving; a church without it still loads", ()
   assert.equal(none.settings.giving, undefined);
 });
 
-test("the demo details are made up and say so", () => {
-  const g = demoGiving();
-  assert.equal(g.sample, true);
-  assert.match(g.link, /^https:\/\/example\.org\//);
-  assert.equal(parseGiving(g).sample, true); // they pass the same check as real details
+test("the named US previews show Giving navigation without fake details", () => {
+  for (const address of ["csi.newyork.org", "assembly.bretheren.org", "st.james.org"]) {
+    const settings = sampleChurchGiving(parseChurchSettings({ name: "Church", address }).settings);
+    assert.equal(settings.country, "US");
+    const page = churchGivingView(settings);
+    assert.equal(page.showNavigation, true);
+    assert.equal(page.link, undefined);
+    assert.deepEqual(page.bankRows, []);
+  }
+});
+
+test("only India shows real bank details; legacy demo data and example.org links are hidden", () => {
+  const settings = parseChurchSettings({
+    country: "IN",
+    giving: { link: "https://give.example.org/", bank: { ifsc: "SBIN0000001" } },
+  }).settings;
+  assert.deepEqual(churchGivingView(settings).bankRows, [{ key: "ifsc", value: "SBIN0000001" }]);
+  assert.equal(churchGivingView(settings).link, undefined);
+  for (const country of [undefined, "US", "AE", "GB", "DE"]) {
+    assert.deepEqual(churchGivingView({ ...settings, country }).bankRows, []);
+  }
+  const legacy = { ...settings, giving: { ...settings.giving, sample: true, link: "https://tithe.ly/give?c=1" } };
+  assert.deepEqual(churchGivingView(legacy).bankRows, []);
+  assert.equal(churchGivingView(legacy).link, undefined);
+  const real = { ...settings, giving: { link: "https://tithe.ly/give?c=1" } };
+  assert.equal(churchGivingView(real).link, "https://tithe.ly/give?c=1");
+});
+
+test("the Down East Baptist Church sample gets only its verified giving link", () => {
+  const church = sampleChurchGiving(parseChurchSettings({ name: "Down East Baptist Church, Wilson" }).settings);
+  assert.equal(church.country, "US");
+  assert.equal(churchGivingView(church).link, "https://tithe.ly/give?c=947337");
+  assert.deepEqual(churchGivingView(church).bankRows, []);
+  const other = sampleChurchGiving(parseChurchSettings({ name: "Down East Christian Church" }).settings);
+  assert.equal(churchGivingView(other).link, undefined);
 });

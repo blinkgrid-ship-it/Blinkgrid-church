@@ -8,7 +8,7 @@ import { apiBase } from "../api/live";
 import { resolveChurch, resolveTestChurch, safeSettings, type ChurchResult } from "./resolve";
 import { openTestChurch } from "./opening";
 import { setChurchSettings } from "./settings";
-import { demoGiving } from "./demoGiving";
+import { sampleChurchGiving } from "./givingView";
 import { chooseHost, MAIN_HOSTS } from "./testHost";
 import { addStandInCount, takeTurn, utcDay } from "./readerCount";
 
@@ -97,9 +97,7 @@ export async function initChurch(): Promise<ChurchResult | null> {
     ? await openTestChurch(() => resolveTestChurch(url, host, fetchChurch))
     : await resolveChurch(url, host, fetchChurch);
   // No copy is kept between visits or addresses: a failed call is the plain OriginalScript page, never an old church (contract Part 7).
-  // A test site shows SAMPLE giving details for a church that has none yet (the server has no field for them), so the Giving page can be seen.
-  const withDemoGiving = ALLOW_TEST_HOST && result.kind === "church" && !result.settings.giving;
-  setChurchSettings(result.kind === "church" ? (withDemoGiving ? { ...result.settings, giving: demoGiving() } : result.settings) : safeSettings());
+  setChurchSettings(result.kind === "church" ? (ALLOW_TEST_HOST ? sampleChurchGiving(result.settings) : result.settings) : safeSettings());
   churchUnavailable = result.kind !== "church";
   countedHost = result.kind === "church" ? host : null;
   if (result.kind === "church" && result.problems.length) console.warn("church:", result.problems.join("; "));

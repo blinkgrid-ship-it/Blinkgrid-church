@@ -50,6 +50,7 @@ export function churchFromAnswer(body: unknown, host: string): ChurchResult {
     name: (defaultLanguage && names[defaultLanguage]) || names.en || Object.values(names)[0],
     address: primary,
     timeZone: church.timeZone,
+    country: church.country,
     ...(typeof church.logoUrl === "string" ? { logo: church.logoUrl } : {}),
     ...(isObject(church.colors) ? { colors: church.colors } : {}),
     ...(defaultLanguage ? { defaultLanguage } : {}),

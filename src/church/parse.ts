@@ -25,6 +25,9 @@ export function parseSchedule(raw: unknown, length: number): PlanSchedule | unde
   if (n !== null && !(Number.isInteger(n) && (n as number) >= 1 && (n as number) <= length)) return undefined;
   return { startDate: s.startDate, repeats: s.repeats, today: { date: today.date, dayNumber: n as number | null } };
 }
+export const CHURCH_COUNTRIES = ["IN", "US", "AE", "KW", "QA", "BH", "OM", "SA", "GB", "CA", "DE"] as const;
+export type ChurchCountry = (typeof CHURCH_COUNTRIES)[number];
+
 export type ChurchSettings = {
   /** The name shown in the header and footer. */
   name: string;
@@ -43,6 +46,8 @@ export type ChurchSettings = {
   /** This church's own reading plans. When present they replace the three starter plans. */
   plans?: ChurchPlan[];
   timeZone?: string;
+  country?: ChurchCountry;
+  givingPreview?: boolean;
   /** Where the church takes gifts: its own giving page and/or its bank details. This site only SHOWS them; no payment goes through it. */
   giving?: ChurchGiving;
 };
@@ -169,6 +174,8 @@ export function parseChurchSettings(input: unknown, options: { remoteLogo?: bool
     } else problems.push("dailyText must list an edition code per language");
   }
 
+  const country = CHURCH_COUNTRIES.find((code) => code === input.country);
+  if (country) settings.country = country;
   if (input.giving !== undefined) {
     const giving = parseGiving(input.giving, problems);
     if (giving) settings.giving = giving;

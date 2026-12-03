@@ -1,3 +1,4 @@
+import { churchGivingView } from "./church/givingView";
 // The church site's shell: header, language menu, the pages (Daily Bible, reading settings, More) and the footer.
 // This is a separate product from OriginalScript (see docs/CHURCH-COPY.md). It keeps the small helpers the copied pages import from here
 // (Page, Row, Note, Toggle, useUI, readSaved, READING_LANGUAGE_EVENT) so those pages did not need to change.
@@ -353,8 +354,7 @@ export default function Platform() {
 
   const nav = [
     { to: CHURCH_HOME, label: "daily:title", icon: BookOpen },
-    // The Giving tab shows only for a church that has given its giving link or bank details (or SAMPLE ones on a test site).
-    ...(churchSettings.giving ? [{ to: "/give", label: "common:giving", icon: HandHeart }] : []),
+    ...(churchGivingView(churchSettings).showNavigation ? [{ to: "/give", label: "common:giving", icon: HandHeart }] : []),
     { to: "/more", label: "common:more", icon: Menu },
   ];
   // An address that is not the church's own shows "Not available here"; the home address opens the Daily Bible.

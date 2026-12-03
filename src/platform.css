@@ -2979,3 +2979,18 @@ html[data-theme="dark"] .os-footer-link.os-footer-support:hover {
 .os-church-opening p { margin: 0; }
 .os-church-opening button { min-height: 44px; }
 .os-church-opening button[hidden] { display: none; }
+
+@media (max-width: 767px) {
+  .os-brand {
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+  }
+  .os-brand > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .os-brand > :is(svg, img) {
+    flex-shrink: 0;
+  }
+}
