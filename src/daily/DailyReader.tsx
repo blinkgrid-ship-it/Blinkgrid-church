@@ -40,10 +40,9 @@ export function DailyReader() {
   const [pausing, setPausing] = useState(shouldPause);
   const [savedVerses, setSavedVerses] = useState(() => readSavedVerses(language));
   const article = useRef<HTMLElement>(null);
-  // A reader who opens a reading is counted once a day for the church (contract Part 8). Only the church's address is sent.
   useEffect(() => {
     countReaderToday();
-  }, []);
+  }, [book, chapter]);
   const number = Number(chapter);
   // ?part=1of2 reads the first half of the chapter (a day of a plan); the verses stay in order and numbered as they are.
   const partMatch = /^(\d+)of(\d+)$/.exec(params.get("part") ?? "");

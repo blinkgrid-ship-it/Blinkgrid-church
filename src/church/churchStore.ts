@@ -7,10 +7,11 @@
 import { apiBase } from "../api/live";
 import { resolveChurch, resolveTestChurch, safeSettings, type ChurchResult } from "./resolve";
 import { openTestChurch } from "./opening";
-import { setChurchSettings } from "./settings";
+import { churchSettings, setChurchSettings } from "./settings";
 import { chooseHost, MAIN_HOSTS } from "./testHost";
 import { withGivingPreview } from "./givingPreview";
-import { addStandInCount, takeTurn, utcDay } from "./readerCount";
+import { addStandInCount, readerDeviceId, sendReaderCount, takeTurn } from "./readerCount";
+import { localDate } from "./planToday";
 
 const MODE = import.meta.env.VITE_CHURCH_RESOLVE as string | undefined;
 /** True when this address was looked up and is not an active church (unknown, inactive, or the church side is down): the site then shows only "Not available". */
@@ -54,27 +55,23 @@ export function testChurchHost(): string | null {
   return ALLOW_TEST_HOST && countedHost !== window.location.hostname ? countedHost : null;
 }
 
-/**
- * Counts this reader once today for the church (contract Part 8, T-167): one call, with the address only, per browser per day.
- * Nothing about the reader is sent or kept. Does nothing for OriginalScript itself or a church that did not load, and never throws or waits:
- * a failed count must not disturb the reading. In a "stub" build the count is kept in this browser, for the staff screen's stand-in.
- */
 export function countReaderToday(): void {
   const host = countedHost;
   if (!host) return;
-  // Reading the storage can throw (private window): takeTurn catches that.
   const storage = { getItem: (k: string) => window.localStorage.getItem(k), setItem: (k: string, v: string) => window.localStorage.setItem(k, v) };
-  const day = utcDay();
-  if (!takeTurn(storage, host, day)) return;
+  const church = churchSettings.address ?? host;
+  const day = localDate(new Date(), churchSettings.timeZone ?? "UTC");
   if (MODE === "stub") {
-    addStandInCount(storage, host, day);
+    if (takeTurn(storage, church, day)) addStandInCount(storage, church, day);
     return;
   }
-  try {
-    void fetch(`${apiBase}/api/v1/church/reading-count`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ host }), keepalive: true }).catch(() => {});
-  } catch {
-    /* the count is lost, the reading is not */
-  }
+  void sendReaderCount(storage, church, day, async () => {
+    const response = await fetch(`${apiBase}/api/v1/church/reading-count`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ host, deviceId: readerDeviceId(storage) }), keepalive: true,
+    });
+    return response.ok;
+  });
 }
 
 /** Settles the church for this visit. Never throws and never leaves the site without settings. */

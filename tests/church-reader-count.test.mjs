@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { takeTurn, forgetThisPage, utcDay, addStandInCount, standInCounts, lastDays, fillDays, totalOf } from "../src/church/readerCount.ts";
+import { takeTurn, forgetThisPage, readerDeviceId, sendReaderCount, addStandInCount, standInCounts, lastDays, fillDays, totalOf } from "../src/church/readerCount.ts";
+import { localDate } from "../src/church/planToday.ts";
 
 // The reader count of a church (T-167, contract Part 8): once per browser per day on the site, and the days list on the staff screen.
 const memory = () => {
@@ -29,22 +30,65 @@ test("without storage (private window) a browser is still counted once while the
   assert.equal(takeTurn(broken, "church.example.org", "2026-11-21"), false);
   forgetThisPage();
   const s = memory();
-  s.setItem("blinkgrid-church.church.counted.v1", "not json");
+  s.setItem("blinkgrid-church.church.counted.v2", "not json");
   assert.equal(takeTurn(s, "church.example.org", "2026-11-21"), true); // a damaged note is not a reason to lose the count
   forgetThisPage();
   assert.equal(takeTurn(s, "church.example.org", "2026-11-21"), false);
 });
 
-test("nothing about the reader is kept: only an address and a day", () => {
+test("the daily marker tracks the church and date", () => {
   forgetThisPage();
   const s = memory();
   takeTurn(s, "church.example.org", "2026-11-21");
-  assert.deepEqual(JSON.parse(s.getItem("blinkgrid-church.church.counted.v1")), { "church.example.org": "2026-11-21" });
+  assert.deepEqual(JSON.parse(s.getItem("blinkgrid-church.church.counted.v2")), { "church.example.org": "2026-11-21" });
 });
 
-test("the UTC day is the same everywhere", () => {
-  assert.equal(utcDay(new Date("2026-11-21T23:30:00Z")), "2026-11-21");
-  assert.equal(utcDay(new Date("2026-11-22T00:00:00Z")), "2026-11-22");
+test("the browser ID stays stable and does not depend on the network", () => {
+  const first = memory();
+  const second = memory();
+  const id = readerDeviceId(first);
+  assert.match(id, /^[A-Za-z0-9_-]{8,64}$/);
+  assert.equal(readerDeviceId(first), id);
+  assert.notEqual(readerDeviceId(second), id);
+  assert.equal(readerDeviceId(broken), undefined);
+});
+
+test("concurrent opens coalesce and a failed request does not mark the day counted", async () => {
+  forgetThisPage();
+  const storage = memory();
+  const church = "church.example.org";
+  const day = "2026-12-05";
+  let sends = 0;
+  let finish;
+  const first = sendReaderCount(storage, church, day, () => {
+    sends++;
+    return new Promise(resolve => { finish = resolve; });
+  });
+  const second = sendReaderCount(storage, church, day, async () => (++sends, true));
+  assert.equal(sends, 1);
+  finish(false);
+  await Promise.all([first, second]);
+  await sendReaderCount(storage, church, day, async () => (++sends, true));
+  forgetThisPage();
+  await sendReaderCount(storage, church, day, async () => (++sends, true));
+  assert.equal(sends, 2);
+});
+
+test("Dubai and New York report different dates and advance at their own midnight", () => {
+  const now = new Date("2026-12-05T04:00:00Z");
+  assert.equal(lastDays(7, localDate(now, "Asia/Dubai")).at(-1), "2026-12-05");
+  assert.equal(lastDays(30, localDate(now, "America/New_York")).at(-1), "2026-12-04");
+  for (const [zone, before, after] of [
+    ["Asia/Dubai", "2026-12-04T19:59:59Z", "2026-12-04T20:00:00Z"],
+    ["America/New_York", "2026-12-05T04:59:59Z", "2026-12-05T05:00:00Z"],
+  ]) {
+    forgetThisPage();
+    const storage = memory();
+    assert.equal(takeTurn(storage, zone, localDate(new Date(before), zone)), true);
+    assert.equal(takeTurn(storage, zone, localDate(new Date(before), zone)), false);
+    assert.equal(takeTurn(storage, zone, localDate(new Date(after), zone)), true);
+  }
+  assert.equal(localDate(new Date("2026-07-05T04:00:00Z"), "America/New_York"), "2026-07-05");
 });
 
 test("the last days: oldest first, today last, month ends handled", () => {

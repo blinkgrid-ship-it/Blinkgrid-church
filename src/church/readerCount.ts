@@ -1,43 +1,67 @@
-// The reader count of a church (docs/contracts/CHURCH-SETUP-contract.md, Part 8, T-167): how many people opened the church's reading each day.
-// A number only: no names, no phone numbers, no sign-in. This file has no browser code (the browser's storage is passed in), so it is tested alone
-// (tests/church-reader-count.test.mjs). Two sides use it:
-//   * the site: `takeTurn` says whether THIS browser has already been counted for this address today (once per browser per day);
-//   * the staff screen: `lastDays` / `fillDays` make the list of days to show, and the browser stand-in keeps counts until the server has the calls.
-
 export type ReaderDay = { date: string; count: number };
 type Memory = { getItem(key: string): string | null; setItem(key: string, value: string): void };
 
-const COUNTED = "blinkgrid-church.church.counted.v1";
+const COUNTED = "blinkgrid-church.church.counted.v2";
+const DEVICE = "blinkgrid-church.church.reader-device.v1";
+const DEVICE_FORMAT = /^[A-Za-z0-9_-]{8,64}$/;
 const STAND_IN = "blinkgrid-church.church-readers-preview.v1";
-/** Dates are UTC days ("2026-11-21"), the same day for every reader and every staff member (contract Part 8). */
-export const utcDay = (now: Date = new Date()): string => now.toISOString().slice(0, 10);
 
 const thisPage = new Set<string>();
 
-/**
- * True the first time this browser is asked about this address on this day, then false until the day changes. The day is written down
- * BEFORE the count is sent, so one browser makes one try a day (a count lost to a failed call is better than a failing server called on every
- * page). Without storage (a private window) it still counts once for each time the site is opened.
- */
-export function takeTurn(storage: Memory, host: string, day: string): boolean {
-  const key = `${host}|${day}`;
-  if (thisPage.has(key)) return false;
-  thisPage.add(key);
-  // A damaged or unreadable note counts as "not counted today" and is written again.
-  let seen: Record<string, string> = {};
+export function readerDeviceId(storage: Memory): string | undefined {
+  try {
+    const saved = storage.getItem(DEVICE);
+    if (saved && DEVICE_FORMAT.test(saved)) return saved;
+    const id = crypto.randomUUID();
+    storage.setItem(DEVICE, id);
+    return id;
+  } catch {
+    return undefined;
+  }
+}
+
+function countedDays(storage: Memory): Record<string, string> {
   try {
     const parsed = JSON.parse(storage.getItem(COUNTED) ?? "{}");
-    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) seen = parsed;
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
   } catch {
-    /* no note, or a damaged one */
+    return {};
   }
-  if (seen[host] === day) return false;
+}
+
+function rememberCount(storage: Memory, church: string, day: string) {
   try {
-    storage.setItem(COUNTED, JSON.stringify({ ...seen, [host]: day }));
+    const days = countedDays(storage);
+    if (!(days[church] > day)) storage.setItem(COUNTED, JSON.stringify({ ...days, [church]: day }));
   } catch {
-    /* no storage: counted once for this page */
+    // The current page still remembers the count if storage is unavailable.
   }
+}
+
+function reserveCount(storage: Memory, church: string, day: string): boolean {
+  const key = `${church}|${day}`;
+  if (thisPage.has(key) || countedDays(storage)[church] === day) return false;
+  thisPage.add(key);
   return true;
+}
+
+export function takeTurn(storage: Memory, church: string, day: string): boolean {
+  if (!reserveCount(storage, church, day)) return false;
+  rememberCount(storage, church, day);
+  return true;
+}
+
+export async function sendReaderCount(storage: Memory, church: string, day: string, send: () => Promise<boolean>): Promise<void> {
+  if (!reserveCount(storage, church, day)) return;
+  try {
+    if (await send()) {
+      rememberCount(storage, church, day);
+      return;
+    }
+  } catch {
+    // A failed count can be retried when the reader opens another chapter.
+  }
+  thisPage.delete(`${church}|${day}`);
 }
 
 /** For tests: forget this page's memory. */
@@ -78,7 +102,7 @@ export function standInCounts(storage: Memory, addresses: string[], days: string
   return out;
 }
 
-/** The last `n` UTC days up to and including `today`, oldest first. */
+/** The last `n` calendar dates up to `today`, oldest first. */
 export function lastDays(n: number, today: string): string[] {
   const end = Date.parse(`${today}T00:00:00Z`);
   return Array.from({ length: n }, (_, i) => new Date(end - (n - 1 - i) * 86400000).toISOString().slice(0, 10));

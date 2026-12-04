@@ -10,7 +10,7 @@
   "churchTextHeading": "Bible text",
   "churchReadersTotal": "Readers in these days: {{count}}",
   "churchCreated": "Church created. It is a draft: readers do not see it yet.",
-  "churchReadersHint": "How many people opened this church's reading on each day. A number only: no names and no phone numbers. A reader is counted once a day on one browser. Days are counted in UTC.",
+  "churchReadersHint": "Each browser that opens a reading counts once per day. Dates use the church’s time zone ({{timeZone}}).",
   "churchProblemTooLong": "Too long (80 characters at most).",
   "churchPlanInvalidDay": "Day {{day}} of the plan is not valid.",
   "churchPlanGap": "… {{count}} more days …",

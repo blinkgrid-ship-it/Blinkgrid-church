@@ -44,7 +44,7 @@ export interface ChurchesStore {
    * plan saved by someone else in between is refused (CONFLICT_VERSION). Refused with PLAN_INVALID, naming the day, when a reading is wrong.
    */
   savePlan(church: ChurchRecord, input: PlanInput, current: PlanRecord | null): Promise<{ church: ChurchRecord; plan: PlanRecord }>;
-  /** How many readers opened the church's reading on each of `days` (UTC days, oldest first): one row for every day, newest first (contract Part 8). */
+  /** Reader counts for the listed church-local dates, returned newest first. */
   readers(church: ChurchRecord, days: string[]): Promise<ReaderDay[]>;
 }
 
