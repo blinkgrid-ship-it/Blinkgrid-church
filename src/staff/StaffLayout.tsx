@@ -66,7 +66,7 @@ function StaffGate() {
   const access = useLoadStaffAccess();
   if (TEST_MODE)
     return (
-      <StaffAccessContext.Provider value={{ state: "ready", manageChurches: true, retry: () => undefined }}>
+      <StaffAccessContext.Provider value={{ state: "ready", manageChurches: true, manageChurchStaff: false, retry: () => undefined }}>
         <div className="os-admin">
           <nav className="os-admin-nav" aria-label={t("staff:title")}>
             <p className="os-admin-title">{t("staff:title")}</p>

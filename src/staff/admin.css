@@ -87,6 +87,9 @@ html[data-theme="dark"] .os-field-error { color: #ffb4b4; }
 .os-church-error { color: #9b1c1c; }
 html[data-theme="dark"] .os-church-error { color: #ffb4b4; }
 .os-church-status-panel { margin: 28px 0 0; padding: 8px 0 0; border-top: 1px solid var(--core-line); }
+.os-church-staff-list { list-style: none; margin: 12px 0; padding: 0; }
+.os-church-staff-list li { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--core-line); }
+.os-church-staff-list span { overflow-wrap: anywhere; }
 .os-church-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0 12px; }
 .os-church-texts { margin: 28px 0 0; padding: 8px 0 0; border-top: 1px solid var(--core-line); }
 .os-church-texts h2 { margin: 0 0 4px; }
