@@ -1,15 +1,12 @@
 import { useEffect, useState } from "react";
 import { Notice } from "../ui/Notice";
 import { useUI } from "../Platform";
-import { lastDays, totalOf, utcDay, type ReaderDay } from "../church/readerCount";
+import { lastDays, totalOf, type ReaderDay } from "../church/readerCount";
+import { localDate } from "../church/planToday";
 import { AdminSelect } from "./AdminSelect";
 import type { ChurchesStore } from "./churchesStore.ts";
 import type { ChurchRecord } from "./churchEdits";
 
-/**
- * The readers of one church, a day at a time (contract Part 8, T-167): how many people opened the church's reading on each UTC day.
- * A number only: no names, no phone numbers. Anyone on staff may look; nothing here changes anything.
- */
 export function ChurchReaders({ church, store }: { church: ChurchRecord; store: ChurchesStore }) {
   const { t } = useUI();
   const [period, setPeriod] = useState("7");
@@ -17,21 +14,22 @@ export function ChurchReaders({ church, store }: { church: ChurchRecord; store: 
   const [failed, setFailed] = useState(false);
   const [tries, setTries] = useState(0);
   const addresses = church.addresses.join(",");
+  const timeZone = church.timeZone ?? "UTC";
+  const today = localDate(new Date(), timeZone);
 
   useEffect(() => {
     let live = true;
     setRows(null);
     setFailed(false);
     store
-      .readers(church, lastDays(Number(period), utcDay()))
+      .readers(church, lastDays(Number(period), today))
       .then((found) => live && setRows(found))
       .catch(() => live && setFailed(true));
     return () => {
       live = false;
     };
-    // The church row changes at every save; only the address list and the period change what is counted.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [store, church.id, addresses, period, tries]);
+  }, [store, church.id, addresses, today, period, tries]);
 
   const total = rows ? totalOf(rows) : 0;
   const most = Math.max(1, ...(rows ?? []).map((r) => r.count));
@@ -39,7 +37,7 @@ export function ChurchReaders({ church, store }: { church: ChurchRecord; store: 
   return (
     <section className="os-church-readers" aria-labelledby="church-readers" aria-busy={!rows && !failed}>
       <h2 id="church-readers">{t("admin:churchReadersHeading")}</h2>
-      <p className="os-field-hint">{t("admin:churchReadersHint")}</p>
+      <p className="os-field-hint">{t("admin:churchReadersHint", { timeZone })}</p>
       {store.kind === "browser" && <p className="os-field-hint">{t("admin:churchReadersStandIn")}</p>}
       <AdminSelect
         label={t("admin:churchReadersPeriod")}
