@@ -10,6 +10,7 @@ import { ChurchTexts } from "./ChurchTexts";
 import { ChurchLivePreview } from "./ChurchLivePreview";
 import { ChurchPlan } from "./ChurchPlan";
 import { ChurchReaders } from "./ChurchReaders";
+import { ChurchStaffAccess } from "./ChurchStaffAccess";
 import { ALLOW_TEST_HOST } from "../church/churchStore";
 import { testChurchLink } from "../church/testHost";
 import { currentUrlLanguage } from "../lang/urlLanguage";
@@ -382,6 +383,8 @@ export function ChurchEdit({ isNew = false }: { isNew?: boolean }) {
       {church && <ChurchPlan church={church} canSave={canSave} store={store} onChurch={setChurch} />}
 
       {church && <ChurchReaders church={church} store={store} />}
+
+      {church && store.kind === "server" && access.manageChurchStaff && <ChurchStaffAccess key={church.id} churchId={church.id} />}
 
       {church && (
         <section className="os-church-status-panel" aria-labelledby="church-status">
