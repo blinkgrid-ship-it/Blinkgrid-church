@@ -12,6 +12,8 @@ type Options = {
   databaseChapter?: "ok" | "down" | "empty" | "hang";
   bolls?: "ok" | "down";
   edition?: string;
+  verseText?: string;
+  attribution?: string;
 };
 
 async function mockBibleSources(page: Page, options: Options) {
@@ -31,7 +33,8 @@ async function mockBibleSources(page: Page, options: Options) {
     if (options.databaseChapter === "hang") return;
     if (options.databaseChapter === "down") return route.fulfill({ status: 503 });
     return route.fulfill({ json: options.databaseChapter === "empty" ? [] : [
-      { verse: 1, text: options.edition ? "A verse from the selected edition." : localText, edition_name: options.edition ? "Another English Bible" : "King James Version" },
+      { verse: 1, text: options.verseText ?? (options.edition ? "A verse from the selected edition." : localText),
+        edition_name: options.attribution ?? (options.edition ? "Another English Bible" : "King James Version") },
     ] });
   });
   await page.route("https://bolls.life/**", (route) => {
@@ -122,3 +125,22 @@ test("staff see KJV once and can choose another approved English edition", async
   await expect(page.getByText("Bible text saved.")).toBeVisible();
   expect(await page.evaluate((storageKey) => JSON.parse(localStorage.getItem(storageKey) ?? "[]")[0].texts.en.editionCode, key)).toBe("sample-church-en");
 });
+
+for (const fixture of [
+  { edition: "malayalam-1910", language: "ml", verseText: "മലയാളം", attribution: "The Free Bible Foundation · CC BY-SA 4.0" },
+  { edition: "hindi-irv-2019", language: "hi", verseText: "हिंदी", attribution: "Bridge Connectivity Solutions · CC BY-SA 4.0" },
+]) {
+  test(`reads ${fixture.edition} with its language and attribution`, async ({ page }) => {
+    const requests = await mockBibleSources(page, { ...fixture, bolls: "down" });
+    await page.goto("/en/more");
+    const chapter = await page.evaluate(async ({ edition, language }) => {
+      const modulePath = "/src/daily/source.ts";
+      const { dailyBooks, dailyChapter } = await import(modulePath);
+      const books = await dailyBooks(edition);
+      const data = await dailyChapter(edition, books[0].slug, 1, undefined, language);
+      return { text: data.verses[0].text, language: data.languageTag, attribution: data.attribution.en };
+    }, fixture);
+    expect(chapter).toEqual({ text: fixture.verseText, language: fixture.language, attribution: fixture.attribution });
+    expect(requests).toEqual(["database books", "database chapter"]);
+  });
+}

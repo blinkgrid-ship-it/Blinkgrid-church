@@ -78,7 +78,7 @@ export function TodayPlan({ books }: { books: DailyBook[] }) {
       setQuote({ key: passageKey, text: "" });
       return;
     }
-    dailyChapter(edition, passageBook, passageChapter, controller.signal)
+    dailyChapter(edition, passageBook, passageChapter, controller.signal, prefs.language)
       .then((chapter) => {
         if (controller.signal.aborted) return;
         const text = passageVerses(chapter.verses, [firstVerse, lastVerse])
@@ -90,7 +90,7 @@ export function TodayPlan({ books }: { books: DailyBook[] }) {
         if (!controller.signal.aborted) setQuote({ key: passageKey, text: "" });
       });
     return () => controller.abort();
-  }, [edition, passageKey, passageBook, passageChapter, firstVerse, lastVerse]);
+  }, [edition, passageKey, passageBook, passageChapter, firstVerse, lastVerse, prefs.language]);
 
   const bookName = (slug: string) => {
     const book = books.find((b) => b.slug === slug);

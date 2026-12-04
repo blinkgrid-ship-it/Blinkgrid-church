@@ -80,11 +80,11 @@ export function DailyReader() {
     setData(null);
     setError("");
     const c = new AbortController();
-    dailyChapter(edition, book, number, c.signal)
+    dailyChapter(edition, book, number, c.signal, language)
       .then((d) => !c.signal.aborted && setData(d))
       .catch((e) => !c.signal.aborted && setError((e as Error).message));
     return () => c.abort();
-  }, [edition, books, current, book, number]);
+  }, [edition, books, current, book, number, language]);
 
   // Land on the verse where the reader stopped, once the chapter is on the page.
   const wanted = passage ? String(passage[0]) : params.get("verse");

@@ -239,7 +239,7 @@ export function isStandaloneBible(edition: string): boolean {
 
 type CachedChapter = UniversalVerse[] | { verses: UniversalVerse[]; source: "database"; attribution?: Record<string, string> };
 
-export async function universalChapter(edition: string, slug: string, chapter: number, signal?: AbortSignal): Promise<UniversalChapter> {
+export async function universalChapter(edition: string, slug: string, chapter: number, signal?: AbortSignal, language = "en"): Promise<UniversalChapter> {
   const code = cacheEdition(edition);
   const text = fallbackFor(code);
   const id = CANON.indexOf(slug as (typeof CANON)[number]) + 1;
@@ -286,7 +286,7 @@ export async function universalChapter(edition: string, slug: string, chapter: n
     verses: Array.isArray(cached) ? cached : cached.verses,
     direction: "ltr",
     attribution: Array.isArray(cached) ? text?.attribution ?? {} : cached.attribution ?? KJV_ATTRIBUTION,
-    languageTag: text?.languageTag ?? "en",
+    languageTag: text?.languageTag ?? language,
     studyAvailable: false,
   };
 }

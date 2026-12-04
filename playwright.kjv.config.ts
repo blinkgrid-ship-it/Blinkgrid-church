@@ -9,7 +9,7 @@ export default defineConfig({
   testMatch: ["kjv-reader.spec.ts"],
   use: { ...churchConfig.use, baseURL },
   webServer: {
-    command: `node node_modules/vite/bin/vite.js --host 127.0.0.1 --port ${port} --strictPort`,
+    command: `npm run dev -- --host 127.0.0.1 --port ${port} --strictPort`,
     url: baseURL,
     env: {
       VITE_CHURCH_RESOLVE: "stub",
