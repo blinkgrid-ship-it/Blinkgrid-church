@@ -156,5 +156,9 @@
   "churchProblemTooLongShort": "बहुत लंबा (अधिकतम 120 अक्षर)।",
   "churchProblemEmpty": "दान का लिंक या कम से कम एक बैंक विवरण जोड़ें, या बॉक्स का निशान हटाएँ।",
   "churchGivingServerNote": "इस साइट पर दान की जानकारी अभी सहेजी नहीं जा सकती। उसके बिना चर्च बना सकते हैं।",
-  "churchValidationUnmarked": "चर्च सहेजा नहीं जा सका। सर्वर ने सुधार के लिए कोई फ़ील्ड नहीं बताई।"
+  "churchValidationUnmarked": "चर्च सहेजा नहीं जा सका। सर्वर ने सुधार के लिए कोई फ़ील्ड नहीं बताई।",
+  "churchCountry": "देश",
+  "churchCountryUnset": "देश चुनें",
+  "churchGivingUpiQrUrl": "UPI QR चित्र का URL",
+  "churchProblemInvalidIban": "{{country}} से शुरू होने वाला {{length}} वर्णों का IBAN दर्ज करें। रिक्त स्थान नहीं गिने जाते।"
 }

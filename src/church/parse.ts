@@ -25,8 +25,19 @@ export function parseSchedule(raw: unknown, length: number): PlanSchedule | unde
   if (n !== null && !(Number.isInteger(n) && (n as number) >= 1 && (n as number) <= length)) return undefined;
   return { startDate: s.startDate, repeats: s.repeats, today: { date: today.date, dayNumber: n as number | null } };
 }
-export const CHURCH_COUNTRIES = ["IN", "US", "AE", "KW", "QA", "BH", "OM", "SA", "GB", "CA", "DE"] as const;
+const EU_COUNTRIES = ["AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE", "IT", "LV", "LT", "LU", "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE"] as const;
+export const CHURCH_COUNTRIES = ["IN", "US", "AE", "KW", "QA", "BH", "OM", "SA", "GB", "CA", ...EU_COUNTRIES] as const;
 export type ChurchCountry = (typeof CHURCH_COUNTRIES)[number];
+export const IBAN_LENGTHS = { AE: 23, KW: 30, QA: 29, BH: 22, OM: 23, SA: 24 } as const;
+
+export function ibanLength(country?: ChurchCountry): number | undefined {
+  return IBAN_LENGTHS[country as keyof typeof IBAN_LENGTHS];
+}
+
+export function validIban(value: string, country?: ChurchCountry): boolean {
+  const compact = value.replace(/\s/g, "").toUpperCase();
+  return compact.length === ibanLength(country) && compact.startsWith(country ?? "") && /^[A-Z]{2}\d{2}[A-Z0-9]+$/.test(compact);
+}
 
 export type ChurchSettings = {
   /** The name shown in the header and footer. */
@@ -53,36 +64,54 @@ export type ChurchSettings = {
 };
 
 /** The bank details a church may show. Every field is optional text. */
-export const BANK_FIELDS = ["accountName", "bankName", "branch", "accountNumber", "ifsc", "swift", "upi"] as const;
+export const BANK_FIELDS = ["accountName", "bankName", "branch", "accountNumber", "ifsc", "swift", "upi", "iban", "sortCode", "bic"] as const;
 export type BankField = (typeof BANK_FIELDS)[number];
+export const US_GIVING_FIELDS = ["zelleEmail", "zellePhone", "chequePayee", "chequeAddress"] as const;
+type USGivingField = (typeof US_GIVING_FIELDS)[number];
+
+const INDIA_BANK_FIELDS: readonly BankField[] = ["accountName", "accountNumber", "ifsc", "bankName", "branch"];
+const GULF_BANK_FIELDS: readonly BankField[] = ["accountName", "bankName", "iban", "swift"];
+const UK_BANK_FIELDS: readonly BankField[] = ["accountName", "sortCode", "accountNumber"];
+const EU_BANK_FIELDS: readonly BankField[] = ["iban", "bic"];
+
+export function bankFieldsFor(country?: ChurchCountry): readonly BankField[] {
+  if (country === "IN") return INDIA_BANK_FIELDS;
+  if (country === "GB") return UK_BANK_FIELDS;
+  if (ibanLength(country)) return GULF_BANK_FIELDS;
+  if (EU_COUNTRIES.some((code) => code === country)) return EU_BANK_FIELDS;
+  return [];
+}
+
 export type ChurchGiving = {
   /** The church's own giving page (an https address). */
   link?: string;
   bank?: Partial<Record<BankField, string>>;
+  upiQrUrl?: string;
   /** A short line from the church, shown under the details. */
   note?: string;
   /** True for made-up demo details on a test site, so the page says so. */
   sample?: boolean;
-};
+} & Partial<Record<USGivingField, string>>;
+
+export function givingUrl(value: string): URL | undefined {
+  try {
+    const url = new URL(value);
+    if (value.length <= 500 && url.protocol === "https:" && !url.username && !url.password) return url;
+  } catch {
+    return undefined;
+  }
+}
 
 /** The giving part of the settings, or undefined when it has nothing usable. A bad part is dropped and named in `problems`. */
 export function parseGiving(raw: unknown, problems: string[] = []): ChurchGiving | undefined {
   if (!isObject(raw)) {
-    if (raw !== undefined) problems.push("giving must be an object");
+    if (raw != null) problems.push("giving must be an object");
     return undefined;
   }
   const giving: ChurchGiving = {};
   const link = text(raw.link);
   if (raw.link !== undefined) {
-    // Only an https address: never javascript: or a plain http page.
-    let ok = false;
-    try {
-      const u = new URL(link ?? "");
-      ok = u.protocol === "https:" && !u.username && !u.password && link!.length <= 500;
-    } catch {
-      ok = false;
-    }
-    if (ok) giving.link = link;
+    if (link && givingUrl(link)) giving.link = link;
     else problems.push("giving.link must be an https address");
   }
   if (isObject(raw.bank)) {
@@ -94,10 +123,40 @@ export function parseGiving(raw: unknown, problems: string[] = []): ChurchGiving
     }
     if (Object.keys(bank).length) giving.bank = bank;
   } else if (raw.bank !== undefined) problems.push("giving.bank must be an object");
+  const qr = text(raw.upiQrUrl);
+  if (qr && givingUrl(qr)) giving.upiQrUrl = qr;
+  else if (raw.upiQrUrl !== undefined) problems.push("giving.upiQrUrl must be an https address");
+  for (const key of US_GIVING_FIELDS) {
+    const value = text(raw[key]);
+    if (value && value.length <= 300) giving[key] = value;
+    else if (raw[key] !== undefined) problems.push(`giving.${key} must be short text`);
+  }
   const note = text(raw.note);
   if (note && note.length <= 300) giving.note = note;
   if (raw.sample === true) giving.sample = true;
-  return giving.link || giving.bank ? giving : undefined;
+  return giving.link || giving.bank || giving.upiQrUrl || US_GIVING_FIELDS.some((key) => giving[key]) ? giving : undefined;
+}
+
+export function givingForCountry(giving?: ChurchGiving, country?: ChurchCountry): ChurchGiving | undefined {
+  if (!giving || giving.sample) return undefined;
+  const link = giving.link && givingUrl(giving.link);
+  const host = link && link.hostname.replace(/\.$/, "");
+  const fields = bankFieldsFor(country);
+  const bank: NonNullable<ChurchGiving["bank"]> = {};
+  for (const key of country === "IN" ? ["upi", ...fields] as const : fields) {
+    const value = giving.bank?.[key];
+    if (value && (key !== "iban" || !ibanLength(country) || validIban(value, country))) bank[key] = value;
+  }
+  const result: ChurchGiving = {};
+  if (host && host !== "example.org" && !host.endsWith(".example.org")) result.link = giving.link;
+  if (Object.keys(bank).length) result.bank = bank;
+  if (country === "IN" && giving.upiQrUrl) result.upiQrUrl = giving.upiQrUrl;
+  if (country === "US") {
+    for (const key of US_GIVING_FIELDS) if (giving[key]) result[key] = giving[key];
+  }
+  if (!Object.keys(result).length) return undefined;
+  if (giving.note) result.note = giving.note;
+  return result;
 }
 
 export const DEFAULTS: ChurchSettings = {
@@ -177,7 +236,10 @@ export function parseChurchSettings(input: unknown, options: { remoteLogo?: bool
   const country = CHURCH_COUNTRIES.find((code) => code === input.country);
   if (country) settings.country = country;
   if (input.giving !== undefined) {
-    const giving = parseGiving(input.giving, problems);
+    const details = parseGiving(input.giving, problems);
+    const iban = details?.bank?.iban;
+    if (iban && ibanLength(country) && !validIban(iban, country)) problems.push(`giving.bank.iban must begin with ${country} and have ${ibanLength(country)} characters`);
+    const giving = givingForCountry(details, country);
     if (giving) settings.giving = giving;
   }
 

@@ -1,6 +1,6 @@
 // The rules of the church screens, written to docs/contracts/CHURCH-SETUP-contract.md (Parts 1, 2 and 6). No browser code here, so they are
 // tested alone (tests/admin-churches.test.mjs). The server repeats every rule: only the server is trusted; these only save a trip and name the field.
-import { contrast, BANK_FIELDS, type ChurchGiving } from "../church/parse.ts";
+import { BANK_FIELDS, CHURCH_COUNTRIES, US_GIVING_FIELDS, givingForCountry, givingUrl, ibanLength, validIban, type ChurchCountry, type ChurchGiving } from "../church/parse.ts";
 
 export const LANGUAGES = ["en", "ml", "hi"] as const;
 export type Language = (typeof LANGUAGES)[number];
@@ -33,6 +33,7 @@ export type ChurchRecord = {
   defaultLanguage: Language;
   /** The church's time zone; a church saved before this existed has none (the server treats that as UTC). */
   timeZone?: string;
+  country?: ChurchCountry;
   addresses: string[];
   /** Optional: where the church takes gifts (its own link and/or bank details). No Giving page when absent. */
   giving?: ChurchGiving;
@@ -54,8 +55,9 @@ export type ChurchInput = {
   addresses: string[];
   /** The church's time zone (an IANA name such as Asia/Kolkata). The day of a dated plan changes at midnight there. The server uses UTC when none is sent. */
   timeZone?: string;
+  country?: ChurchCountry;
   /** Optional. Left out (or empty) means the church has no Giving page. */
-  giving?: ChurchGiving;
+  giving?: ChurchGiving | null;
 };
 
 /** The zones the screen offers first; any other zone a church already has is kept and shown. */
@@ -122,6 +124,7 @@ export function checkInput(input: ChurchInput): Detail[] {
   for (const [l, v] of names) if (v.length > 80) problems.push({ field: `name.${l}`, problem: "tooLong" });
   if (!LANGUAGES.includes(input.defaultLanguage)) problems.push({ field: "defaultLanguage", problem: "invalid" });
   if (input.timeZone !== undefined && !TIME_ZONE.test(input.timeZone.trim())) problems.push({ field: "timeZone", problem: "invalid" });
+  if (input.country !== undefined && !CHURCH_COUNTRIES.includes(input.country)) problems.push({ field: "country", problem: "invalid" });
   if (!input.addresses.length) problems.push({ field: "addresses", problem: "required" });
   const seen = new Set<string>();
   input.addresses.forEach((a, i) => {
@@ -134,7 +137,7 @@ export function checkInput(input: ChurchInput): Detail[] {
   const { accent, accentDark } = input.colors;
   if (accent && !HEX.test(accent)) problems.push({ field: "colors.accent", problem: "contrast" });
   if (accentDark && !HEX.test(accentDark)) problems.push({ field: "colors.accentDark", problem: "contrast" });
-  problems.push(...checkGiving(input.giving));
+  problems.push(...checkGiving(input.giving, input.country));
   return problems;
 }
 
@@ -143,28 +146,24 @@ export const GIVING_BANK_MAX = 120;
 export const GIVING_NOTE_MAX = 300;
 
 /** The problems with the optional giving details, by field: `giving.link`, `giving.bank.<field>`, `giving.note`, and `giving` when nothing is filled in. */
-export function checkGiving(giving: ChurchGiving | undefined): Detail[] {
+export function checkGiving(giving: ChurchInput["giving"], country?: ChurchCountry): Detail[] {
   if (!giving) return [];
   const problems: Detail[] = [];
   const link = (giving.link ?? "").trim();
-  if (link) {
-    let ok = false;
-    try {
-      const u = new URL(link);
-      ok = u.protocol === "https:" && !u.username && !u.password && link.length <= GIVING_LINK_MAX;
-    } catch {
-      ok = false;
-    }
-    if (!ok) problems.push({ field: "giving.link", problem: "invalidLink" });
-  }
+  if (link && !givingUrl(link)) problems.push({ field: "giving.link", problem: "invalidLink" });
+  const qr = giving.upiQrUrl?.trim();
+  if (country === "IN" && qr && !givingUrl(qr)) problems.push({ field: "giving.upiQrUrl", problem: "invalidLink" });
+  const iban = giving.bank?.iban?.trim();
+  if (iban && ibanLength(country) && !validIban(iban, country)) problems.push({ field: "giving.bank.iban", problem: "invalidIban" });
   for (const key of BANK_FIELDS) if ((giving.bank?.[key] ?? "").trim().length > GIVING_BANK_MAX) problems.push({ field: `giving.bank.${key}`, problem: "tooLongShort" });
+  for (const key of US_GIVING_FIELDS) if ((giving[key] ?? "").trim().length > GIVING_NOTE_MAX) problems.push({ field: `giving.${key}`, problem: "lineTooLong" });
   if ((giving.note ?? "").trim().length > GIVING_NOTE_MAX) problems.push({ field: "giving.note", problem: "lineTooLong" });
-  if (!problems.length && !cleanGiving(giving)) problems.push({ field: "giving", problem: "empty" });
+  if (!problems.length && !cleanGiving(giving, country)) problems.push({ field: "giving", problem: "empty" });
   return problems;
 }
 
 /** The giving details trimmed, empty fields removed; undefined when there is nothing to show. */
-export function cleanGiving(giving: ChurchGiving | undefined): ChurchGiving | undefined {
+export function cleanGiving(giving: ChurchInput["giving"], country?: ChurchCountry): ChurchGiving | undefined {
   if (!giving) return undefined;
   const out: ChurchGiving = {};
   const link = (giving.link ?? "").trim();
@@ -175,10 +174,15 @@ export function cleanGiving(giving: ChurchGiving | undefined): ChurchGiving | un
     if (v) bank[key] = v;
   }
   if (Object.keys(bank).length) out.bank = bank;
-  if (!out.link && !out.bank) return undefined;
+  const qr = giving.upiQrUrl?.trim();
+  if (qr) out.upiQrUrl = qr;
+  for (const key of US_GIVING_FIELDS) {
+    const value = giving[key]?.trim();
+    if (value) out[key] = value;
+  }
   const note = (giving.note ?? "").trim();
   if (note) out.note = note;
-  return out;
+  return givingForCountry(out, country);
 }
 
 /** Cleans an edit the way the server will: trimmed names, lower-case host names, empty colours removed. */
@@ -192,8 +196,8 @@ export function cleanInput(input: ChurchInput): ChurchInput {
   if (input.colors.accent?.trim()) colors.accent = input.colors.accent.trim().toLowerCase();
   if (input.colors.accentDark?.trim()) colors.accentDark = input.colors.accentDark.trim().toLowerCase();
   const timeZone = input.timeZone?.trim();
-  const giving = cleanGiving(input.giving);
-  return { name, colors, defaultLanguage: input.defaultLanguage, addresses: input.addresses.map(normalizeAddress).filter(Boolean), ...(timeZone ? { timeZone } : {}), ...(giving ? { giving } : {}) };
+  const giving = input.giving === null ? null : cleanGiving(input.giving, input.country);
+  return { name, colors, defaultLanguage: input.defaultLanguage, addresses: input.addresses.map(normalizeAddress).filter(Boolean), ...(timeZone ? { timeZone } : {}), ...(input.country ? { country: input.country } : {}), ...(giving !== undefined ? { giving } : {}) };
 }
 
 export const statusAllows = (status: PermissionStatus) => status === "public-domain" || status === "permission-granted";

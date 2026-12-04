@@ -8,8 +8,8 @@ import { apiBase } from "../api/live";
 import { resolveChurch, resolveTestChurch, safeSettings, type ChurchResult } from "./resolve";
 import { openTestChurch } from "./opening";
 import { setChurchSettings } from "./settings";
-import { sampleChurchGiving } from "./givingView";
 import { chooseHost, MAIN_HOSTS } from "./testHost";
+import { withGivingPreview } from "./givingPreview";
 import { addStandInCount, takeTurn, utcDay } from "./readerCount";
 
 const MODE = import.meta.env.VITE_CHURCH_RESOLVE as string | undefined;
@@ -97,7 +97,8 @@ export async function initChurch(): Promise<ChurchResult | null> {
     ? await openTestChurch(() => resolveTestChurch(url, host, fetchChurch))
     : await resolveChurch(url, host, fetchChurch);
   // No copy is kept between visits or addresses: a failed call is the plain OriginalScript page, never an old church (contract Part 7).
-  setChurchSettings(result.kind === "church" ? (ALLOW_TEST_HOST ? sampleChurchGiving(result.settings) : result.settings) : safeSettings());
+  const settings = result.kind === "church" ? result.settings : safeSettings();
+  setChurchSettings(ALLOW_TEST_HOST && result.kind === "church" ? withGivingPreview(settings) : settings);
   churchUnavailable = result.kind !== "church";
   countedHost = result.kind === "church" ? host : null;
   if (result.kind === "church" && result.problems.length) console.warn("church:", result.problems.join("; "));

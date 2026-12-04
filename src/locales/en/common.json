@@ -62,6 +62,20 @@
   "giveCopy": "Copy",
   "giveCopied": "Copied",
   "giveCopyWhat": "Copy {{what}}",
-  "giveNoPayments": "This site does not take payments and does not keep any gift details. Gifts go straight to the church.",
-  "giveLinkPlaceholder": "Your church's own giving link goes here. Members tap Give and finish on your church's own page (Tithe.ly, PayPal, Zelle or your bank). Blinkgrid never handles the money."
+  "giveNoPayments": "This page only opens your church's own giving page. Blinkgrid never sees or holds any gift.",
+  "giveLinkPlaceholder": "Your church's own giving link goes here. Members tap Give and finish on your church's own page (Tithe.ly, PayPal, Zelle or your bank). Blinkgrid never handles the money.",
+  "giveHeading": "Give to {{church}}",
+  "giveVerse": "God loveth a cheerful giver.",
+  "giveVerseReference": "2 Corinthians 9:7 · KJV",
+  "giveSortCode": "Sort code",
+  "giveBic": "BIC",
+  "giveOtherWaysTitle": "Other ways to give",
+  "giveIban": "IBAN",
+  "giveUpiQr": "UPI payment QR code",
+  "giveZelleEmail": "Zelle email",
+  "giveZellePhone": "Zelle phone",
+  "giveCheque": "Give by check",
+  "giveChequePayee": "Make checks payable to",
+  "giveChequeAddress": "Mailing address",
+  "giveNone": "This church has not added its giving details yet."
 }

@@ -156,5 +156,9 @@
   "churchProblemTooLongShort": "Too long (120 characters at most).",
   "churchProblemEmpty": "Add a giving link or at least one bank detail, or untick the box.",
   "churchGivingServerNote": "Giving details cannot be saved on this site yet. You can create the church without them.",
-  "churchValidationUnmarked": "The church could not be saved. The server did not identify a field to correct."
+  "churchValidationUnmarked": "The church could not be saved. The server did not identify a field to correct.",
+  "churchCountry": "Country",
+  "churchCountryUnset": "Select a country",
+  "churchGivingUpiQrUrl": "UPI QR image URL",
+  "churchProblemInvalidIban": "Enter an IBAN beginning with {{country}} and containing {{length}} characters, excluding spaces."
 }

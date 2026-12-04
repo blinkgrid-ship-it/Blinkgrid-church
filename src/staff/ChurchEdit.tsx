@@ -13,6 +13,7 @@ import { ChurchReaders } from "./ChurchReaders";
 import { ALLOW_TEST_HOST } from "../church/churchStore";
 import { testChurchLink } from "../church/testHost";
 import { currentUrlLanguage } from "../lang/urlLanguage";
+import { bankFieldsFor, CHURCH_COUNTRIES, ibanLength, US_GIVING_FIELDS } from "../church/parse";
 import { ChurchApiError, DEFAULT_TIME_ZONE, LANGUAGES, TIME_ZONES, checkInput, cleanInput, type ChurchInput, type ChurchRecord, type ChurchStatus, type Detail, type Language } from "./churchEdits";
 
 type T = (key: string, options?: Record<string, unknown>) => string;
@@ -40,29 +41,20 @@ const toInput = (c: ChurchRecord): ChurchInput => ({
   defaultLanguage: c.defaultLanguage,
   addresses: c.addresses.length ? [...c.addresses] : [""],
   timeZone: c.timeZone || "UTC",
+  country: c.country,
   ...(c.giving ? { giving: { ...c.giving, bank: { ...c.giving.bank } } } : {}),
 });
 
-/** The bank fields of the optional Giving section, in the order the Giving page shows them, with their label keys. */
-const BANK_LABELS = [
-  ["accountName", "admin:churchGivingAccountName"],
-  ["bankName", "admin:churchGivingBankName"],
-  ["branch", "admin:churchGivingBranch"],
-  ["accountNumber", "admin:churchGivingAccountNumber"],
-  ["ifsc", "admin:churchGivingIfsc"],
-  ["swift", "admin:churchGivingSwift"],
-  ["upi", "admin:churchGivingUpi"],
-] as const;
-
 /** The form for one church: name per language, colours, default language, web addresses, and its status. New (`/staff/new`) or edit (`/staff/:id`). */
 export function ChurchEdit({ isNew = false }: { isNew?: boolean }) {
-  const { t } = useUI();
+  const { t, prefs } = useUI();
   const access = useAdminAccess();
   const navigate = useNavigate();
   const { id } = useParams();
   const store = churchesStore();
   const canSave = access.manageChurches;
-  const canSetGiving = store.kind === "browser";
+  const regionalSettings = store.kind === "browser";
+  const countryNames = new Intl.DisplayNames(prefs.language, { type: "region" });
   const formRef = useRef<HTMLFormElement>(null);
   const [church, setChurch] = useState<ChurchRecord | null>(null);
   const [form, setForm] = useState<ChurchInput>(blank);
@@ -115,7 +107,7 @@ export function ChurchEdit({ isNew = false }: { isNew?: boolean }) {
     const p = problemFor(field);
     return p ? (
       <p className="os-field-error" role="alert" tabIndex={-1} id={`err-${field}`}>
-        {t(`admin:churchProblem${cap(p.problem)}`)}
+        {t(`admin:churchProblem${cap(p.problem)}`, { country: form.country, length: ibanLength(form.country) })}
       </p>
     ) : null;
   };
@@ -286,12 +278,24 @@ export function ChurchEdit({ isNew = false }: { isNew?: boolean }) {
 
         <fieldset disabled={!canSave || busy}>
           <legend>{t("admin:churchGiving")}</legend>
+          {regionalSettings && (
+            <label className="os-field">
+              {t("admin:churchCountry")}
+              <select aria-label={t("admin:churchCountry")} value={form.country ?? ""} onChange={(e) => set({ country: CHURCH_COUNTRIES.find((code) => code === e.target.value) })}>
+                <option value="">{t("admin:churchCountryUnset")}</option>
+                {CHURCH_COUNTRIES.map((code) => (
+                  <option key={code} value={code}>{countryNames.of(code)}</option>
+                ))}
+              </select>
+              {fieldError("country")}
+            </label>
+          )}
+          {!regionalSettings && <p className="os-field-hint">{t("admin:churchGivingServerNote")}</p>}
           <label className="os-check">
-            <input type="checkbox" disabled={!canSetGiving} checked={!!form.giving} onChange={(e) => set({ giving: e.target.checked ? { bank: {} } : undefined })} />
+            <input type="checkbox" disabled={!regionalSettings} checked={!!form.giving} onChange={(e) => set({ giving: e.target.checked ? {} : undefined })} />
             {t("admin:churchGivingOn")}
           </label>
-          {!canSetGiving && <p className="os-field-hint">{t("admin:churchGivingServerNote")}</p>}
-          {canSetGiving && form.giving && (
+          {regionalSettings && form.giving && (
             <>
               <p className="os-field-hint">{t("admin:churchGivingHint")}</p>
               {fieldError("giving")}
@@ -309,25 +313,48 @@ export function ChurchEdit({ isNew = false }: { isNew?: boolean }) {
                 />
                 {fieldError("giving.link")}
               </label>
-              {BANK_LABELS.map(([key, label]) => (
+              {regionalSettings && (form.country === "IN" ? ["upi", ...bankFieldsFor(form.country)] as const : bankFieldsFor(form.country)).map((key) => (
                 <label className="os-field" key={key}>
-                  {t(label)}
+                  {t(`common:give${cap(key)}`)}
                   <input
                     value={form.giving?.bank?.[key] ?? ""}
                     maxLength={120}
                     autoCapitalize="none"
                     spellCheck={false}
+                    aria-label={t(`common:give${cap(key)}`)}
                     aria-invalid={!!problemFor(`giving.bank.${key}`)}
+                    aria-describedby={problemFor(`giving.bank.${key}`) ? `err-giving.bank.${key}` : undefined}
                     onChange={(e) => set({ giving: { ...form.giving, bank: { ...form.giving?.bank, [key]: e.target.value } } })}
                   />
                   {fieldError(`giving.bank.${key}`)}
                 </label>
               ))}
-              <label className="os-field">
+              {regionalSettings && form.country === "IN" && (
+                <label className="os-field">
+                  {t("admin:churchGivingUpiQrUrl")}
+                  <input value={form.giving.upiQrUrl ?? ""} inputMode="url" maxLength={500} autoCapitalize="none" spellCheck={false}
+                    aria-invalid={!!problemFor("giving.upiQrUrl")} onChange={(e) => set({ giving: { ...form.giving, upiQrUrl: e.target.value } })} />
+                  {fieldError("giving.upiQrUrl")}
+                </label>
+              )}
+              {regionalSettings && form.country === "US" && US_GIVING_FIELDS.map((key) => (
+                <label className="os-field" key={key}>
+                  {t(`common:give${cap(key)}`)}
+                  {key === "chequeAddress" ? (
+                    <textarea value={form.giving?.[key] ?? ""} rows={3} maxLength={300} aria-invalid={!!problemFor(`giving.${key}`)}
+                      onChange={(e) => set({ giving: { ...form.giving, [key]: e.target.value } })} />
+                  ) : (
+                    <input value={form.giving?.[key] ?? ""} maxLength={300} aria-invalid={!!problemFor(`giving.${key}`)}
+                      onChange={(e) => set({ giving: { ...form.giving, [key]: e.target.value } })} />
+                  )}
+                  {fieldError(`giving.${key}`)}
+                </label>
+              ))}
+              {regionalSettings && <label className="os-field">
                 {t("admin:churchGivingNote")}
                 <input value={form.giving.note ?? ""} maxLength={300} aria-invalid={!!problemFor("giving.note")} onChange={(e) => set({ giving: { ...form.giving, note: e.target.value } })} />
                 {fieldError("giving.note")}
-              </label>
+              </label>}
             </>
           )}
         </fieldset>

@@ -1,4 +1,3 @@
-import { churchGivingView } from "./givingView";
 import { Link } from "react-router-dom";
 import { BookOpen, HandHeart, Settings2 } from "lucide-react";
 import { Page, Row, useUI } from "../Platform";
@@ -30,7 +29,7 @@ export function ChurchMore() {
       <div className="os-more-grid">
         <section>
           <Row to={CHURCH_HOME} title={t("daily:title")} icon={<BookOpen size={22} />} />
-          {churchGivingView(churchSettings).showNavigation && <Row to="/give" title={t("common:giveTitle")} icon={<HandHeart size={22} />} />}
+          {churchSettings.giving && <Row to="/give" title={t("common:giveTitle")} icon={<HandHeart size={22} />} />}
           <Row to="/settings" title={t("common:languageReadingSettings")} icon={<Settings2 size={22} />} />
         </section>
       </div>

@@ -127,7 +127,7 @@ export function createLocalChurchesStore(storage: Memory, now: () => string = ()
       const rows = read();
       const mine = guard(rows, input);
       const at = now();
-      const row: ChurchRecord = { id: newId(), ...mine, status: "draft", texts: {}, activePlanId: null, version: 1, updatedBy: by, updatedAt: at, createdAt: at };
+      const row: ChurchRecord = { id: newId(), ...mine, giving: mine.giving ?? undefined, status: "draft", texts: {}, activePlanId: null, version: 1, updatedBy: by, updatedAt: at, createdAt: at };
       write([...rows, row]);
       return row;
     },
@@ -137,7 +137,7 @@ export function createLocalChurchesStore(storage: Memory, now: () => string = ()
       stale(row, expectedVersion);
       const mine = guard(rows, input, id);
       // `giving` is set again from the form, so unticking it removes the Giving page.
-      const next: ChurchRecord = { ...row, ...mine, giving: mine.giving, version: row.version + 1, updatedBy: by, updatedAt: now() };
+      const next: ChurchRecord = { ...row, ...mine, country: mine.country, giving: mine.giving ?? undefined, version: row.version + 1, updatedBy: by, updatedAt: now() };
       write(rows.map((r) => (r.id === id ? next : r)));
       return next;
     },
@@ -267,7 +267,7 @@ export function createApiChurchesStore(request: Request): ChurchesStore {
   }
   const body = (input: ChurchInput) => {
     const c = cleanInput(input);
-    if (c.giving) throw new ChurchApiError("VALIDATION_FAILED", [{ field: "giving", problem: "unsupported" }]);
+    if (input.giving) throw new ChurchApiError("VALIDATION_FAILED", [{ field: "giving", problem: "unsupported" }]);
     return { name: c.name, colors: c.colors, defaultLanguage: c.defaultLanguage, addresses: c.addresses, ...(c.timeZone ? { timeZone: c.timeZone } : {}) };
   };
   return {

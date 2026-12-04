@@ -287,7 +287,7 @@ test("server store: TEXT_NOT_PERMITTED from the server reaches the screen as tha
 import { checkGiving, cleanGiving } from "../src/staff/churchEdits.ts";
 test("giving is optional: none, or a good link / bank details, passes", () => {
   assert.deepEqual(checkInput(good()), []);
-  assert.deepEqual(checkInput({ ...good(), giving: { link: "https://give.example.org", bank: { bankName: "Sample Bank" }, note: "Thank you" } }), []);
+  assert.deepEqual(checkInput({ ...good(), country: "IN", giving: { link: "https://give.church.test", bank: { bankName: "Sample Bank" }, note: "Thank you" } }), []);
 });
 test("giving: ticked but empty, a non-https link and over-long text are named by field", () => {
   assert.deepEqual(checkGiving({ bank: {} }), [{ field: "giving", problem: "empty" }]);
@@ -297,16 +297,26 @@ test("giving: ticked but empty, a non-https link and over-long text are named by
   assert.deepEqual(checkGiving({ link: "https://a.example.org", note: "x".repeat(301) }), [{ field: "giving.note", problem: "lineTooLong" }]);
 });
 test("giving is trimmed, empty fields dropped, and left out of a clean edit when empty", () => {
-  assert.deepEqual(cleanGiving({ link: " https://g.example.org ", bank: { bankName: " B ", branch: " " } }), { link: "https://g.example.org", bank: { bankName: "B" } });
+  assert.deepEqual(cleanGiving({ link: " https://g.church.test ", bank: { bankName: " B ", branch: " " } }, "IN"), { link: "https://g.church.test", bank: { bankName: "B" } });
   assert.equal(cleanGiving({ bank: {} }), undefined);
   assert.equal("giving" in cleanInput(good()), false);
 });
 test("the browser store saves giving, and unticking it removes it", async () => {
   const s = store();
-  const made = await s.create({ ...good(), giving: { link: "https://g.example.org" } });
-  assert.equal(made.giving.link, "https://g.example.org");
+  const made = await s.create({ ...good(), giving: { link: "https://g.church.test" } });
+  assert.equal(made.giving.link, "https://g.church.test");
   const off = await s.update(made.id, good(), made.version);
   assert.equal(off.giving, undefined);
+});
+
+test("Gulf settings reject incorrect IBAN lengths and country prefixes", () => {
+  for (const [country, length] of Object.entries({ AE: 23, KW: 30, QA: 29, BH: 22, OM: 23, SA: 24 })) {
+    const iban = country + "12" + "0".repeat(length - 4);
+    assert.deepEqual(checkGiving({ bank: { iban } }, country), []);
+    for (const invalid of [iban.slice(0, -1), iban + "0", "GB" + iban.slice(2)]) {
+      assert.deepEqual(checkGiving({ bank: { iban: invalid } }, country), [{ field: "giving.bank.iban", problem: "invalidIban" }]);
+    }
+  }
 });
 
 test("the test site passes a saved church's giving details on to its page", async () => {

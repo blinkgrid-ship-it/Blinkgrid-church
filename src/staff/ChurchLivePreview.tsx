@@ -2,7 +2,7 @@ import { useId, useState, type CSSProperties } from "react";
 import { BookOpen, HandHeart, Menu } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useUI } from "../Platform";
-import { parseGiving } from "../church/parse";
+import { givingForCountry, parseGiving } from "../church/parse";
 import { normalizeAddress, type ChurchInput } from "./churchEdits";
 
 export function ChurchLivePreview({ form }: { form: ChurchInput }) {
@@ -14,7 +14,7 @@ export function ChurchLivePreview({ form }: { form: ChurchInput }) {
   const address = normalizeAddress(form.addresses[0] ?? "");
   const accent = form.colors[dark ? "accentDark" : "accent"]?.trim();
   const colors = accent && /^#[0-9a-f]{6}$/i.test(accent) ? ({ "--preview-accent": accent } as CSSProperties) : undefined;
-  const giving = parseGiving(form.giving);
+  const giving = givingForCountry(parseGiving(form.giving), form.country);
 
   return (
     <aside className="os-church-preview" aria-labelledby={heading}>

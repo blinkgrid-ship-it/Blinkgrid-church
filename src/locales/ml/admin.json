@@ -156,5 +156,9 @@
   "churchProblemTooLongShort": "വളരെ നീണ്ടത് (പരമാവധി 120 അക്ഷരം).",
   "churchProblemEmpty": "ഒരു സംഭാവന ലിങ്കോ ഒരു ബാങ്ക് വിവരമെങ്കിലുമോ ചേർക്കുക, അല്ലെങ്കിൽ ബോക്സിലെ ടിക്ക് മാറ്റുക.",
   "churchGivingServerNote": "ഈ സൈറ്റിൽ സംഭാവനാ വിവരങ്ങൾ ഇപ്പോൾ സേവ് ചെയ്യാൻ കഴിയില്ല. അവ ചേർക്കാതെ സഭ സൃഷ്ടിക്കാം.",
-  "churchValidationUnmarked": "സഭ സേവ് ചെയ്യാൻ കഴിഞ്ഞില്ല. തിരുത്തേണ്ട ഫീൽഡ് സെർവർ സൂചിപ്പിച്ചില്ല."
+  "churchValidationUnmarked": "സഭ സേവ് ചെയ്യാൻ കഴിഞ്ഞില്ല. തിരുത്തേണ്ട ഫീൽഡ് സെർവർ സൂചിപ്പിച്ചില്ല.",
+  "churchCountry": "രാജ്യം",
+  "churchCountryUnset": "ഒരു രാജ്യം തിരഞ്ഞെടുക്കുക",
+  "churchGivingUpiQrUrl": "UPI QR ചിത്രത്തിന്റെ URL",
+  "churchProblemInvalidIban": "{{country}} എന്ന് തുടങ്ങുന്നതും ഇടവേളകൾ ഒഴികെ {{length}} അക്ഷരങ്ങളുള്ളതുമായ IBAN നൽകുക."
 }

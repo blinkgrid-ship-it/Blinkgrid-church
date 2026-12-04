@@ -1,8 +1,7 @@
 import { useRef, useState } from "react";
 import { Check, Copy, ExternalLink } from "lucide-react";
 import { Page, useUI } from "../Platform";
-import { churchGivingView } from "./givingView";
-import { churchName, type BankField } from "./parse";
+import { bankFieldsFor, churchName, type BankField } from "./parse";
 import { churchSettings } from "./settings";
 import "./giving.css";
 
@@ -14,6 +13,9 @@ const LABEL: Record<BankField, string> = {
   ifsc: "common:giveIfsc",
   swift: "common:giveSwift",
   upi: "common:giveUpi",
+  iban: "common:giveIban",
+  sortCode: "common:giveSortCode",
+  bic: "common:giveBic",
 };
 
 /** One bank detail with a button that copies it. Nothing is sent anywhere. */
@@ -57,27 +59,62 @@ function Detail({ label, value }: { label: string; value: string }) {
  */
 export function GivingPage() {
   const { t, prefs } = useUI();
-  const { link, host, bankRows, note } = churchGivingView(churchSettings);
+  const giving = churchSettings.giving;
   const church = churchName(churchSettings, prefs.language);
+  const bank = giving?.bank ?? {};
+  const bankRows = bankFieldsFor(churchSettings.country).flatMap((key) => {
+    const value = bank[key];
+    return value ? [{ key, value }] : [];
+  });
+  const hasOtherWays = Boolean(bankRows.length || bank.upi || giving?.upiQrUrl || giving?.zelleEmail || giving?.zellePhone || giving?.chequePayee || giving?.chequeAddress);
   return (
-    <Page title={t("common:giveTitle")} description={t("common:giveIntro", { church })}>
-      {link ? (
-        <section className="give-card" aria-labelledby="give-online-title">
-          <h2 id="give-online-title">{t("common:giveOnlineTitle")}</h2>
-          <a className="os-primary give-online" href={link} target="_blank" rel="noopener noreferrer">
+    <Page title={t("common:giveHeading", { church })}>
+      <blockquote className="give-verse">
+        <p>{t("common:giveVerse")}</p>
+        <cite>{t("common:giveVerseReference")}</cite>
+      </blockquote>
+      {giving?.link ? (
+        <div className="give-primary">
+          <a className="os-primary give-online" href={giving.link} target="_blank" rel="noopener noreferrer">
             <ExternalLink size={18} aria-hidden="true" />
             {t("common:giveOnline")}
           </a>
-          <p className="give-hint">{t("common:giveOnlineHint", { host })}</p>
+        </div>
+      ) : churchSettings.givingPreview && (
+        <div className="give-card"><p className="give-placeholder">{t("common:giveLinkPlaceholder")}</p></div>
+      )}
+      {!giving && !churchSettings.givingPreview && <p className="give-empty">{t("common:giveNone")}</p>}
+      {giving && hasOtherWays && (
+        <section className="give-methods" aria-labelledby="give-methods-title">
+          <h2 id="give-methods-title">{t("common:giveOtherWaysTitle")}</h2>
+      {(bank.upi || giving.upiQrUrl) && (
+        <section className="give-card" aria-labelledby="give-upi-title">
+          <h3 id="give-upi-title">UPI</h3>
+          {bank.upi && <dl className="give-list"><Detail label={t(LABEL.upi)} value={bank.upi} /></dl>}
+          {giving.upiQrUrl && <img className="give-qr" src={giving.upiQrUrl} alt={t("common:giveUpiQr")} referrerPolicy="no-referrer" />}
         </section>
-      ) : (
-        <section className="give-card">
-          <p className="give-placeholder">{t("common:giveLinkPlaceholder")}</p>
+      )}
+      {(giving.zelleEmail || giving.zellePhone) && (
+        <section className="give-card" aria-labelledby="give-zelle-title">
+          <h3 id="give-zelle-title">Zelle</h3>
+          <dl className="give-list">
+            {giving.zelleEmail && <Detail label={t("common:giveZelleEmail")} value={giving.zelleEmail} />}
+            {giving.zellePhone && <Detail label={t("common:giveZellePhone")} value={giving.zellePhone} />}
+          </dl>
+        </section>
+      )}
+      {(giving.chequePayee || giving.chequeAddress) && (
+        <section className="give-card" aria-labelledby="give-cheque-title">
+          <h3 id="give-cheque-title">{t("common:giveCheque")}</h3>
+          <dl className="give-list">
+            {giving.chequePayee && <Detail label={t("common:giveChequePayee")} value={giving.chequePayee} />}
+            {giving.chequeAddress && <Detail label={t("common:giveChequeAddress")} value={giving.chequeAddress} />}
+          </dl>
         </section>
       )}
       {!!bankRows.length && (
-        <section className="give-card" aria-labelledby="give-bank-title">
-          <h2 id="give-bank-title">{t("common:giveBankTitle")}</h2>
+        <section className="give-card" aria-label={t("common:giveBankTitle")}>
+          {churchSettings.country === "IN" && <h3>{t("common:giveBankTitle")}</h3>}
           <dl className="give-list">
             {bankRows.map(({ key, value }) => (
               <Detail key={key} label={t(LABEL[key])} value={value} />
@@ -85,8 +122,10 @@ export function GivingPage() {
           </dl>
         </section>
       )}
-      {note && <p className="give-note">{note}</p>}
-      <p className="give-fine">{t("common:giveNoPayments")}</p>
+        </section>
+      )}
+      {giving?.note && <p className="give-note">{giving.note}</p>}
+      {(giving || churchSettings.givingPreview) && <p className="give-fine">{t("common:giveNoPayments")}</p>}
     </Page>
   );
 }

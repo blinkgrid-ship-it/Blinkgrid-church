@@ -6,9 +6,34 @@
   border: 1px solid var(--core-line);
   border-radius: 12px;
 }
-.os-app .give-card h2 {
+.os-app .give-card h3 {
   margin: 0 0 12px;
   font-size: 18px;
+}
+.os-app .give-verse {
+  margin: 0 0 24px;
+  color: var(--core-ink);
+}
+.os-app .give-verse p {
+  margin: 0 0 4px;
+  font-size: 18px;
+  line-height: 1.5;
+}
+.os-app .give-verse cite {
+  color: var(--core-muted);
+  font-size: 14px;
+  font-style: normal;
+}
+.os-app .give-primary {
+  margin-bottom: 24px;
+}
+.os-app .give-methods > h2 {
+  margin: 24px 0 12px;
+  font-size: 21px;
+}
+.os-app .give-placeholder {
+  margin: 0;
+  line-height: 1.6;
 }
 .os-app .give-online {
   display: inline-flex;
@@ -61,7 +86,14 @@
   font-weight: 600;
   letter-spacing: 0.02em;
   overflow-wrap: anywhere;
+  white-space: pre-line;
   font-variant-numeric: tabular-nums;
+}
+.os-app .give-qr {
+  display: block;
+  width: min(100%, 200px);
+  height: auto;
+  margin-top: 12px;
 }
 .os-app .give-copy {
   flex: none;

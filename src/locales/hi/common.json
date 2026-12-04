@@ -62,6 +62,20 @@
   "giveCopy": "कॉपी करें",
   "giveCopied": "कॉपी हो गया",
   "giveCopyWhat": "{{what}} कॉपी करें",
-  "giveNoPayments": "यह साइट भुगतान नहीं लेती और दान का कोई विवरण नहीं रखती। उपहार सीधे कलीसिया को जाते हैं।",
-  "giveLinkPlaceholder": "आपके चर्च का अपना दान लिंक यहाँ आएगा। सदस्य दान पर टैप करके चर्च के अपने पेज (Tithe.ly, PayPal, Zelle या बैंक) पर प्रक्रिया पूरी करेंगे। Blinkgrid पैसे नहीं संभालता।"
+  "giveNoPayments": "यह पेज आपकी कलीसिया का अपना दान पेज खोलता है। Blinkgrid कोई दान देखता या अपने पास रखता नहीं है।",
+  "giveLinkPlaceholder": "आपकी कलीसिया का अपना दान लिंक यहाँ होगा। सदस्य Give पर टैप करके आपकी कलीसिया के अपने पेज (Tithe.ly, PayPal, Zelle या आपके बैंक) पर दान पूरा करेंगे। Blinkgrid पैसे का लेन-देन नहीं करता।",
+  "giveHeading": "{{church}} को दान दें",
+  "giveVerse": "परमेश्वर हर्ष से देने वाले से प्रेम रखता है।",
+  "giveVerseReference": "2 कुरिन्थियों 9:7",
+  "giveSortCode": "सॉर्ट कोड",
+  "giveBic": "BIC",
+  "giveOtherWaysTitle": "दान देने के अन्य तरीके",
+  "giveIban": "IBAN",
+  "giveUpiQr": "UPI भुगतान का QR कोड",
+  "giveZelleEmail": "Zelle ईमेल",
+  "giveZellePhone": "Zelle फ़ोन",
+  "giveCheque": "चेक से दान करें",
+  "giveChequePayee": "इस नाम पर चेक बनाएँ",
+  "giveChequeAddress": "डाक का पता",
+  "giveNone": "इस कलीसिया ने अभी तक दान का विवरण नहीं जोड़ा है।"
 }
